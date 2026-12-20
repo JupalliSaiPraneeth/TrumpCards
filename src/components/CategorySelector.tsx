@@ -1,0 +1,209 @@
+"use client";
+
+import { motion } from "framer-motion";
+import {
+  Brain,
+  Dumbbell,
+  Gauge,
+  Ruler,
+  Scale,
+  Sparkles,
+  Wrench,
+} from "lucide-react";
+import { ATTRIBUTE_LIST, formatAttributeValue } from "@/data/characters";
+import { useSiteTheme } from "@/hooks/useSiteTheme";
+import type { AttributeKey, CharacterCard } from "@/types/game";
+
+const ATTR_ICONS: Record<AttributeKey, React.ComponentType<{ className?: string }>> = {
+  strength: Dumbbell,
+  height: Ruler,
+  weight: Scale,
+  speed: Gauge,
+  intelligence: Brain,
+  power: Sparkles,
+  gadgets: Wrench,
+};
+
+interface CategorySelectorProps {
+  card: CharacterCard;
+  disabled?: boolean;
+  layout?: "panel" | "bar";
+  onSelect: (key: AttributeKey) => void;
+}
+
+/**
+ * Theme-aware monochrome esports category selector:
+ * Orbitron display header, crisp "YOUR TURN" pill, monochrome icons, no color bars.
+ * - layout="panel": standard vertical panel (3–6 player matches)
+ * - layout="bar": compact translucent horizontal bar beneath fixed 2-player duel cards
+ */
+export function CategorySelector({
+  card,
+  disabled = false,
+  layout = "panel",
+  onSelect,
+}: CategorySelectorProps) {
+  const isDark = useSiteTheme() === "mono";
+
+  if (layout === "bar") {
+    return (
+      <div
+        className={`w-full max-w-4xl mx-auto border rounded-none p-1.5 sm:p-2 lg:p-3 backdrop-blur-[3px] transition-colors ${
+          isDark
+            ? "bg-black/34 border-[#d4af5e]/50"
+            : "bg-white/38 border-[#9c7426]/45"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2 mb-1 sm:mb-1.5">
+          <h3
+            style={{ fontFamily: "var(--font-orbitron), system-ui, sans-serif" }}
+            className={`text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.08em] ${
+              isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
+            }`}
+          >
+            Select Category
+          </h3>
+          <span
+            style={
+              isDark
+                ? { backgroundColor: "#f0cf7b", color: "#091326" }
+                : { backgroundColor: "#0f172a", color: "#fef9e7" }
+            }
+            className="shrink-0 px-2 py-0.5 rounded-full text-[8px] sm:text-[9px] font-extrabold uppercase tracking-[0.08em]"
+          >
+            Your Turn
+          </span>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1 sm:gap-1.5 lg:gap-2">
+          {ATTRIBUTE_LIST.map((attr) => {
+            const value = card.attributes[attr.key];
+
+            return (
+              <motion.button
+                key={attr.key}
+                type="button"
+                disabled={disabled}
+                whileHover={disabled ? {} : { y: -1, scale: 1.02 }}
+                whileTap={disabled ? {} : { scale: 0.97 }}
+                onClick={() => onSelect(attr.key)}
+                className={`group flex flex-col items-center justify-center gap-0.5 px-1 sm:px-1.5 py-1 sm:py-1.5 lg:py-2 border rounded-none text-center transition-colors cursor-pointer disabled:opacity-50 min-w-0 ${
+                  isDark
+                    ? "border-[#d4af5e]/35 hover:border-[#f0cf7b] bg-black/38 hover:bg-[#d4af5e]/20"
+                    : "border-[#9c7426]/40 hover:border-[#0f172a] bg-white/48 hover:bg-white/80"
+                }`}
+              >
+                <span
+                  className={`text-[7px] sm:text-[9px] lg:text-[10px] font-bold uppercase tracking-[0.02em] sm:tracking-[0.04em] truncate max-w-full ${
+                    isDark ? "text-[#e2e8f0]" : "text-[#334155]"
+                  }`}
+                >
+                  {attr.label}
+                </span>
+
+                <span
+                  className={`text-[9px] sm:text-[11px] lg:text-xs font-extrabold tabular-nums whitespace-nowrap ${
+                    isDark ? "text-[#ffffff]" : "text-[#0f172a]"
+                  }`}
+                >
+                  {formatAttributeValue(attr.key, value)}
+                </span>
+              </motion.button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`border rounded-none p-2.5 sm:p-4 lg:p-5 w-full max-w-[350px] sm:max-w-sm backdrop-blur-md transition-colors ${
+        isDark
+          ? "bg-[#151821] border-[#2d3240] shadow-[0_24px_56px_rgba(0,0,0,0.6)]"
+          : "bg-white/95 border-[#cbd5e1] shadow-[0_18px_44px_rgba(15,23,42,0.14)]"
+      }`}
+    >
+      {/* Header */}
+      <div
+        className={`flex items-center justify-between gap-2 pb-2 sm:pb-3.5 mb-2 sm:mb-3.5 border-b ${
+          isDark ? "border-[#262b38]" : "border-[#e2e8f0]"
+        }`}
+      >
+        <h3
+          style={{ fontFamily: "var(--font-orbitron), system-ui, sans-serif" }}
+          className={`text-[11px] sm:text-sm lg:text-[15px] font-bold uppercase tracking-[0.06em] ${
+            isDark ? "text-[#ffffff]" : "text-[#0f172a]"
+          }`}
+        >
+          Select Category
+        </h3>
+        <span
+          style={
+            isDark
+              ? { backgroundColor: "#ffffff", color: "#11131a" }
+              : { backgroundColor: "#0f172a", color: "#ffffff" }
+          }
+          className="shrink-0 px-2.5 sm:px-3.5 py-0.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-extrabold uppercase tracking-[0.08em]"
+        >
+          Your Turn
+        </span>
+      </div>
+
+      {/* 2-col compact grid on mobile (4 rows, zero scroll!), 1-col stack on sm+ */}
+      <div className="grid grid-cols-2 sm:grid-cols-1 gap-1.5 sm:gap-2">
+        {ATTRIBUTE_LIST.map((attr, idx) => {
+          const Icon = ATTR_ICONS[attr.key];
+          const value = card.attributes[attr.key];
+          const isLastOdd = idx === ATTRIBUTE_LIST.length - 1;
+
+          return (
+            <motion.button
+              key={attr.key}
+              type="button"
+              disabled={disabled}
+              whileHover={disabled ? {} : { scale: 1.015 }}
+              whileTap={disabled ? {} : { scale: 0.985 }}
+              onClick={() => onSelect(attr.key)}
+              className={`group flex items-center justify-between gap-1.5 sm:gap-3 px-2.5 sm:px-4 py-2 sm:py-2.5 lg:py-3 border rounded-none text-left transition-colors cursor-pointer disabled:opacity-50 ${
+                isLastOdd ? "col-span-2 sm:col-span-1" : ""
+              } ${
+                isDark
+                  ? "border-[#303647] hover:border-[#94a3b8] bg-[#1b1f2a] hover:bg-[#232836]"
+                  : "border-[#cbd5e1] hover:border-[#0f172a] bg-[#f8fafc] hover:bg-[#eef2f6]"
+              }`}
+            >
+              <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+                <Icon
+                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition-colors ${
+                    isDark
+                      ? "text-[#cbd5e1] group-hover:text-[#ffffff]"
+                      : "text-[#475569] group-hover:text-[#0f172a]"
+                  }`}
+                />
+                <span
+                  className={`text-[10px] sm:text-xs lg:text-[13px] font-semibold uppercase tracking-[0.04em] sm:tracking-[0.08em] truncate transition-colors ${
+                    isDark
+                      ? "text-[#e2e8f0] group-hover:text-[#ffffff]"
+                      : "text-[#1e293b] group-hover:text-[#0f172a]"
+                  }`}
+                >
+                  <span className="sm:hidden">{isLastOdd ? attr.label : attr.shortLabel}</span>
+                  <span className="hidden sm:inline">{attr.label}</span>
+                </span>
+              </div>
+
+              <span
+                className={`text-[11px] sm:text-sm font-extrabold tabular-nums shrink-0 ${
+                  isDark ? "text-[#ffffff]" : "text-[#0f172a]"
+                }`}
+              >
+                {formatAttributeValue(attr.key, value)}
+              </span>
+            </motion.button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

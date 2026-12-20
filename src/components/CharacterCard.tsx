@@ -1,0 +1,410 @@
+"use client";
+
+import Image from "next/image";
+import { motion } from "framer-motion";
+import {
+  Brain,
+  Dumbbell,
+  Gauge,
+  Ruler,
+  Scale,
+  Sparkles,
+  Wrench,
+} from "lucide-react";
+import { CharacterArt } from "./CharacterArt";
+import { CardBackDesign } from "./CardBackDesign";
+import { WinnerCrest } from "./WinnerCrest";
+import {
+  ATTRIBUTE_LIST,
+  formatAttributeValue,
+  normalizeAttributeValue,
+} from "@/data/characters";
+import { useSiteTheme } from "@/hooks/useSiteTheme";
+import type { AttributeKey, CharacterCard as CharacterCardType } from "@/types/game";
+
+const ATTR_ICONS: Record<
+  AttributeKey,
+  React.ComponentType<{ className?: string; style?: React.CSSProperties }>
+> = {
+  strength: Dumbbell,
+  height: Ruler,
+  weight: Scale,
+  speed: Gauge,
+  intelligence: Brain,
+  power: Sparkles,
+  gadgets: Wrench,
+};
+
+interface CharacterCardProps {
+  card: CharacterCardType;
+  faceDown?: boolean;
+  size?: "xs" | "sm" | "md" | "lg";
+  highlightedAttribute?: AttributeKey | null;
+  selectable?: boolean;
+  onSelectAttribute?: (key: AttributeKey) => void;
+  status?: "neutral" | "winner" | "loser" | "tie";
+  showTagline?: boolean;
+  hideStats?: boolean;
+  focusSelectedStat?: boolean; // Show only the highlighted battle stat + centered name on reveal
+  customWidth?: string; // Fluid viewport-adaptive width override
+  customArtHeight?: string; // Fluid viewport-adaptive artwork height override
+  className?: string;
+}
+
+/** Sharp-cornered (rounded-none) collectible card with /mobileblack.png in dark mode. */
+export function CharacterCard({
+  card,
+  faceDown = false,
+  size = "md",
+  highlightedAttribute = null,
+  selectable = false,
+  onSelectAttribute,
+  status = "neutral",
+  showTagline = true,
+  hideStats = false,
+  focusSelectedStat = false,
+  customWidth,
+  customArtHeight,
+  className = "",
+}: CharacterCardProps) {
+  const theme = useSiteTheme();
+  const isDark = theme === "mono";
+
+  const isXSmall = size === "xs";
+  const isSmall = size === "sm";
+  const isLarge = size === "lg";
+
+  const widthClass = isXSmall
+    ? "w-full max-w-[136px] sm:max-w-[168px] lg:max-w-[192px]"
+    : isSmall
+      ? "w-full max-w-[156px] sm:w-[174px] lg:w-[192px]"
+      : isLarge
+        ? "w-[188px] sm:w-[242px] lg:w-[292px]"
+        : "w-full max-w-[168px] sm:w-[216px] lg:w-[238px]";
+
+  const showOnlyFocused = focusSelectedStat && Boolean(highlightedAttribute);
+  const compactMode = hideStats || showOnlyFocused;
+
+  const artHeightClass = compactMode
+    ? isXSmall
+      ? "h-[96px] sm:h-[136px] lg:h-[168px]"
+      : isSmall
+        ? "h-[116px] sm:h-[158px] lg:h-[176px]"
+        : isLarge
+          ? "h-[160px] sm:h-[222px] lg:h-[300px]"
+          : "h-[134px] sm:h-[188px] lg:h-[218px]"
+    : isXSmall
+      ? "h-[82px] sm:h-[104px]"
+      : isSmall
+        ? "h-[104px] sm:h-[122px]"
+        : isLarge
+          ? "h-[152px] sm:h-[188px] lg:h-[212px]"
+          : "h-[124px] sm:h-[152px] lg:h-[168px]";
+
+  const borderClass =
+    status === "winner"
+      ? "border-2 border-[#e6be58] shadow-[0_0_32px_rgba(234,179,8,0.48),0_0_14px_rgba(34,197,94,0.28),0_14px_34px_rgba(0,0,0,0.5)]"
+      : status === "tie"
+        ? "border-2 border-[#f59e0b] shadow-[0_0_24px_rgba(245,158,11,0.34),0_10px_28px_rgba(0,0,0,0.36)]"
+        : status === "loser"
+          ? isDark
+            ? "border border-[#d4af5e]/25 opacity-60 grayscale-[30%]"
+            : "border border-[#e4e4e7] opacity-65 grayscale-[25%]"
+          : isDark
+            ? "border border-[#d4af5e]/60 shadow-[0_12px_30px_rgba(0,0,0,0.55)]"
+            : "border border-[#d4d4d8] card-shadow hover:card-shadow-hover";
+
+  return (
+    <div
+      style={customWidth ? { width: customWidth } : undefined}
+      className={`perspective-1200 ${customWidth ? "max-w-full" : widthClass} ${className}`}
+    >
+      <motion.div
+        animate={{
+          rotateY: faceDown ? 180 : 0,
+          scale: faceDown ? 0.985 : 1,
+        }}
+        transition={{
+          rotateY: { type: "spring", stiffness: 220, damping: 24, mass: 0.9 },
+          scale: { type: "spring", stiffness: 280, damping: 22 },
+        }}
+        className="relative w-full preserve-3d will-change-transform"
+      >
+        {/* Animated roundwin.png / Tie Crest (unclipped above card edge) */}
+        {status === "winner" && !faceDown && (
+          <WinnerCrest variant="winner" size="card" />
+        )}
+        {status === "tie" && !faceDown && <WinnerCrest variant="tie" />}
+
+        {/* FRONT FACE — /mobileblack.png in dark mode, crisp white stock in light mode */}
+        <div
+          style={{ backgroundColor: isDark ? "#0a1120" : "#ffffff" }}
+          className={`relative w-full backface-hidden rounded-none overflow-hidden select-none transition-shadow ${
+            isXSmall ? "p-1 sm:p-2" : "p-1.5 sm:p-2.5"
+          } ${borderClass}`}
+        >
+          {/* Dark mode card background image (/public/mobileblack-clean.png) */}
+          {isDark && (
+            <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+              <Image
+                src="/mobileblack-clean.png"
+                alt=""
+                fill
+                sizes="320px"
+                className="object-cover object-center"
+                draggable={false}
+              />
+              {/* Subtle dark veil so character name & all 7 attributes stay razor-sharp */}
+              <div className="absolute inset-0 bg-[#070d1a]/52" />
+            </div>
+          )}
+
+          {/* Thin top color accent rule */}
+          <div
+            className="absolute inset-x-0 top-0 h-[3px] z-10"
+            style={{
+              backgroundColor:
+                status === "winner"
+                  ? "#e6be58"
+                  : isDark
+                    ? "#d4af5e"
+                    : card.themeColor,
+            }}
+          />
+
+          {/* Foreground content */}
+          <div className="relative z-10">
+            {/* Sharp-edged Artwork Frame */}
+            <div
+              style={{
+                background: card.artBg,
+                borderColor: isDark ? "rgba(212,175,94,0.45)" : "#e4e4e7",
+                ...(customArtHeight ? { height: customArtHeight } : {}),
+              }}
+              className={`relative w-full ${customArtHeight ? "" : artHeightClass} border rounded-none overflow-hidden`}
+            >
+              <CharacterArt
+                characterId={card.id}
+                imageUrl={card.imageUrl}
+                alt={card.name}
+                className="w-full h-full"
+              />
+            </div>
+
+            {/* Clean Nameplate — centered when in portrait or reveal focus mode */}
+            <div
+              style={{
+                borderColor: isDark ? "rgba(212,175,94,0.3)" : "#e4e4e7",
+              }}
+              className={
+                compactMode
+                  ? isXSmall
+                    ? "pt-1 pb-0.5 text-center"
+                    : "pt-1.5 sm:pt-2.5 pb-0.5 sm:pb-1.5 text-center"
+                  : "pt-1.5 pb-1 border-b"
+              }
+            >
+              <h3
+                style={{
+                  color: isDark ? "#f7eccb" : "#18181b",
+                  fontFamily: compactMode
+                    ? "var(--font-cinzel), Georgia, serif"
+                    : undefined,
+                }}
+                className={`font-extrabold tracking-tight truncate leading-tight ${
+                  compactMode
+                    ? isXSmall
+                      ? "text-[10px] sm:text-xs tracking-[0.02em]"
+                      : isSmall
+                        ? "text-[11px] sm:text-sm tracking-[0.03em]"
+                        : "text-sm sm:text-lg lg:text-xl tracking-[0.04em]"
+                    : isXSmall || isSmall
+                      ? "text-[12px]"
+                      : isLarge
+                        ? "text-base sm:text-lg"
+                        : "text-[14px]"
+                }`}
+              >
+                {card.name}
+              </h3>
+            </div>
+
+            {/* Single Focused Stat Pill on Reveal Showdown */}
+            {showOnlyFocused && highlightedAttribute && (() => {
+              const attr = ATTRIBUTE_LIST.find((a) => a.key === highlightedAttribute)!;
+              const rawVal = card.attributes[attr.key];
+              const isWinCard = status === "winner";
+              return (
+                <div
+                  style={{
+                    borderColor: isWinCard
+                      ? "#e6be58"
+                      : isDark
+                        ? "rgba(212,175,94,0.35)"
+                        : "#d4d4d8",
+                    backgroundColor: isWinCard
+                      ? isDark
+                        ? "rgba(212,175,94,0.22)"
+                        : "#18181b"
+                      : isDark
+                        ? "rgba(255,255,255,0.06)"
+                        : "#f4f4f5",
+                  }}
+                  className={`mt-0.5 border flex items-center justify-between gap-1 rounded-none ${
+                    isXSmall ? "px-1 py-0.5" : "px-2 sm:px-3 py-1 sm:py-1.5"
+                  }`}
+                >
+                  <span
+                    style={{
+                      color: isWinCard ? "#fde68a" : isDark ? "#cbd5e1" : "#52525b",
+                    }}
+                    className={`min-w-0 font-bold uppercase tracking-[0.06em] truncate ${
+                      isXSmall ? "text-[8px] sm:text-[9px]" : "text-[9px] sm:text-[10px]"
+                    }`}
+                  >
+                    {isXSmall || isSmall ? attr.shortLabel : attr.label}
+                  </span>
+                  <span
+                    style={{
+                      color: isWinCard ? "#fff6c2" : isDark ? "#f8fafc" : "#18181b",
+                    }}
+                    className={`font-black tabular-nums shrink-0 whitespace-nowrap ${
+                      isXSmall ? "text-[10px] sm:text-[11px]" : "text-xs sm:text-sm lg:text-base"
+                    }`}
+                  >
+                    {formatAttributeValue(attr.key, rawVal)}
+                  </span>
+                </div>
+              );
+            })()}
+
+            {/* Hairline-ruled 7 Attributes Table (hidden when paired with Select Category or reveal focus) */}
+            {!compactMode && (
+              <div className="mt-1">
+              {ATTRIBUTE_LIST.map((attr, idx) => {
+                const Icon = ATTR_ICONS[attr.key];
+                const rawVal = card.attributes[attr.key];
+                const norm = normalizeAttributeValue(attr.key, rawVal);
+                const isHighlighted = highlightedAttribute === attr.key;
+                const RowTag = selectable ? "button" : "div";
+
+                return (
+                  <RowTag
+                    key={attr.key}
+                    {...(selectable
+                      ? {
+                        type: "button" as const,
+                        onClick: () => onSelectAttribute?.(attr.key),
+                      }
+                      : {})}
+                    style={{
+                      borderTop:
+                        idx > 0
+                          ? `1px solid ${isDark ? "rgba(255,255,255,0.08)" : "#f4f4f5"}`
+                          : undefined,
+                      backgroundColor: isHighlighted
+                        ? isDark
+                          ? "rgba(212,175,94,0.24)"
+                          : "#18181b"
+                        : undefined,
+                      color: isHighlighted
+                        ? "#fde047"
+                        : isDark
+                          ? "#f1f5f9"
+                          : "#18181b",
+                    }}
+                    className={`w-full flex items-center gap-1.5 px-1.5 ${isSmall ? "py-[3px]" : "py-[4px]"
+                      } text-left rounded-none transition-colors ${isHighlighted && isDark ? "border border-[#d4af5e]/70" : ""
+                      } ${selectable && !isHighlighted
+                        ? isDark
+                          ? "hover:bg-white/10 cursor-pointer"
+                          : "hover:bg-[#f4f4f5] cursor-pointer"
+                        : ""
+                      }`}
+                  >
+                    <Icon
+                      className={`shrink-0 ${isSmall ? "w-3 h-3" : "w-3.5 h-3.5"}`}
+                      style={{
+                        color: isHighlighted
+                          ? "#fde047"
+                          : isDark
+                            ? "#c8b991"
+                            : "#71717a",
+                      }}
+                    />
+                    <span
+                      className={`font-bold truncate ${isSmall ? "text-[10px] w-8" : "text-[11px] flex-1"
+                        }`}
+                    >
+                      {isSmall ? attr.shortLabel : attr.label}
+                    </span>
+
+                    {!isSmall && (
+                      <div
+                        className="w-12 h-[3px] shrink-0 rounded-none"
+                        style={{
+                          backgroundColor: isHighlighted
+                            ? "rgba(253,224,71,0.28)"
+                            : isDark
+                              ? "rgba(255,255,255,0.16)"
+                              : "#e4e4e7",
+                        }}
+                      >
+                        <div
+                          className="h-full rounded-none"
+                          style={{
+                            width: `${norm}%`,
+                            backgroundColor: isHighlighted ? "#fde047" : attr.color,
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    <span
+                      className={`font-extrabold tabular-nums text-right shrink-0 ${isSmall ? "text-[10px] flex-1" : "text-[11px] min-w-[46px]"
+                        }`}
+                      style={{
+                        color: isHighlighted
+                          ? "#fde047"
+                          : isDark
+                            ? "#fff6d8"
+                            : "#18181b",
+                      }}
+                    >
+                      {formatAttributeValue(attr.key, rawVal)}
+                    </span>
+                  </RowTag>
+                );
+              })}
+            </div>
+            )}
+
+            {!compactMode && showTagline && isLarge && (
+              <p
+                style={{
+                  color: isDark ? "rgba(232,217,176,0.72)" : "#71717a",
+                  borderColor: isDark ? "rgba(255,255,255,0.1)" : "#f4f4f5",
+                }}
+                className="mt-1.5 pt-1.5 border-t text-[10px] truncate"
+              >
+                {card.tagline}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* BACK FACE — /public/backsidecard.png, zero border-radius */}
+        <div
+          style={{
+            backgroundColor: isDark ? "#0d1628" : "#ffffff",
+            borderColor: isDark ? "rgba(212,175,94,0.6)" : "#d4d4d8",
+          }}
+          className="absolute inset-0 backface-hidden rotate-y-180 rounded-none border card-shadow p-[6px]"
+          aria-hidden={!faceDown}
+        >
+          <CardBackDesign compact={isSmall} />
+        </div>
+      </motion.div>
+    </div>
+  );
+}
