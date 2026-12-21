@@ -82,7 +82,7 @@ export function PlayerSelection({
         initial={{ y: 14, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.28, ease: "easeOut" }}
-        className={`w-full rounded-2xl border p-3.5 sm:p-6 lg:p-8 backdrop-blur-md transition-colors ${
+        className={`landscape-setup-card w-full rounded-2xl border p-3.5 sm:p-6 lg:p-8 backdrop-blur-md transition-colors ${
           isDark
             ? "bg-[#111827]/95 border-[#273248] shadow-[0_24px_60px_rgba(0,0,0,0.55)]"
             : "bg-white/94 border-[#cbd5e1] shadow-[0_20px_50px_rgba(15,23,42,0.14)]"

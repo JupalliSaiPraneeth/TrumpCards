@@ -6,15 +6,17 @@ import type { SiteTheme } from "@/types/game";
 interface CartoonBackgroundProps {
   variant?: "sky" | "arena" | "victory";
   theme?: SiteTheme;
+  forceLandscape?: boolean;
 }
 
 /**
  * Full-bleed responsive theme backgrounds:
- * - Mobile (< md): /mobileblack-clean.png (dark) and /mobilelight-clean.png (light)
- * - Desktop/Tablet (>= md): /black-clean.png (dark) and /light-clean.png (light)
+ * - Portrait mobile (< md when not in landscape battle): /mobileblack-clean.png & /mobilelight-clean.png
+ * - Landscape battle & Tablet/Desktop (>= md): /black-clean.png & /light-clean.png
  */
 export function CartoonBackground({
   theme = "classic",
+  forceLandscape = false,
 }: CartoonBackgroundProps) {
   const isDark = theme === "mono";
   const desktopSrc = isDark ? "/black-clean.png" : "/light-clean.png";
@@ -27,19 +29,21 @@ export function CartoonBackground({
       }`}
       aria-hidden="true"
     >
-      {/* Mobile background (< 768px) */}
-      <Image
-        key={`mobile-${mobileSrc}`}
-        src={mobileSrc}
-        alt={isDark ? "Dark mobile background" : "Light mobile background"}
-        fill
-        priority
-        sizes="100vw"
-        className="md:hidden object-cover object-center select-none"
-        draggable={false}
-      />
+      {/* Portrait mobile background (Home, Setup, Game Over on < 768px) */}
+      {!forceLandscape && (
+        <Image
+          key={`mobile-${mobileSrc}`}
+          src={mobileSrc}
+          alt={isDark ? "Dark mobile background" : "Light mobile background"}
+          fill
+          priority
+          sizes="100vw"
+          className="md:hidden object-cover object-center select-none"
+          draggable={false}
+        />
+      )}
 
-      {/* Tablet / Laptop / Large Monitor background (>= 768px) */}
+      {/* Landscape battle / Tablet / Laptop / Large Monitor background */}
       <Image
         key={`desktop-${desktopSrc}`}
         src={desktopSrc}
@@ -47,7 +51,7 @@ export function CartoonBackground({
         fill
         priority
         sizes="100vw"
-        className="hidden md:block object-cover object-center select-none"
+        className={`${forceLandscape ? "block" : "hidden md:block"} object-cover object-center select-none`}
         draggable={false}
       />
 

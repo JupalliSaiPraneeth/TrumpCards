@@ -1,0 +1,10 @@
+{
+  "name": "Doraemon – Ultimate Character Card Battle",
+  "short_name": "Card Battle",
+  "description": "Multiplayer character card battle game inspired by Doraemon.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#091529",
+  "theme_color": "#091529"
+}

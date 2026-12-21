@@ -81,10 +81,10 @@ export function PlayerProfile({
     <motion.div
       layout
       transition={{ type: "spring", stiffness: 320, damping: 28 }}
-      className={`relative flex items-center justify-between gap-2 sm:gap-3 w-full sm:w-auto min-w-0 border-r border-b last:border-r-0 sm:border-b-0 transition-colors ${
+      className={`relative flex items-center justify-between gap-2 sm:gap-3 w-auto shrink-0 min-w-0 border-r last:border-r-0 transition-colors ${
         isDark ? "border-[#d4af5e]/25" : "border-[#9c7426]/25"
       } ${surfaceClass} ${
-        compact ? "px-2 sm:px-3.5 py-1 sm:py-1.5" : "px-2.5 sm:px-4 py-1.5 sm:py-2"
+        compact ? "px-2 sm:px-3.5 py-1 sm:py-1.5" : "px-2.5 sm:px-4 py-1 sm:py-2"
       }`}
     >
       <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">

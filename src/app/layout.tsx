@@ -30,6 +30,7 @@ export const metadata: Metadata = {
   title: "Doraemon – Ultimate Character Card Battle",
   description:
     "Play a comic-style multiplayer character card battle game inspired by Doraemon! Challenge AI or 2–6 players locally.",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

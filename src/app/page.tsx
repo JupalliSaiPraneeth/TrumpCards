@@ -9,9 +9,9 @@ import { PlayerSelection } from "@/components/PlayerSelection";
 import { BattleArena } from "@/components/BattleArena";
 import { GameOverScreen } from "@/components/GameOverScreen";
 import { HowToPlayModal } from "@/components/HowToPlayModal";
-import { RotateDeviceOverlay } from "@/components/RotateDeviceOverlay";
 import type { ShuffleDeckHandle } from "@/components/ShuffleDeck";
 import { useGameState } from "@/hooks/useGameState";
+import { useAutoLandscape } from "@/hooks/useAutoLandscape";
 import { sound } from "@/lib/sound";
 
 export default function HomePage() {
@@ -31,6 +31,9 @@ export default function HomePage() {
     nextRound,
   } = useGameState();
 
+  const isBattle = state.screen === "battle";
+  useAutoLandscape(isBattle);
+
   const [rulesOpen, setRulesOpen] = useState(false);
   const homeShuffleRef = useRef<ShuffleDeckHandle | null>(null);
 
@@ -42,8 +45,16 @@ export default function HomePage() {
       : "sky";
 
   return (
-    <div className="relative flex flex-col h-dvh w-full overflow-hidden">
-      <CartoonBackground variant={bgVariant} theme={settings.theme} />
+    <div
+      id="landscape-app-root"
+      data-landscape={isBattle ? "true" : "false"}
+      className="flex flex-col"
+    >
+      <CartoonBackground
+        variant={bgVariant}
+        theme={settings.theme}
+        forceLandscape={isBattle}
+      />
 
       <GameHeader
         screen={state.screen}
@@ -139,8 +150,6 @@ export default function HomePage() {
       </div>
 
       <HowToPlayModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
-
-      {state.screen === "battle" && <RotateDeviceOverlay />}
     </div>
   );
 }

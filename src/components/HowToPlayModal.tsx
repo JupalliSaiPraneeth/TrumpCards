@@ -56,7 +56,7 @@ export function HowToPlayModal({ open, onClose }: HowToPlayModalProps) {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 10, opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-lg max-h-[92dvh] overflow-hidden border shadow-2xl rounded-none p-4 sm:p-6 ${
+            className={`w-full max-w-lg max-h-[92%] overflow-y-auto border shadow-2xl rounded-none p-4 sm:p-6 ${
               isDark
                 ? "bg-[#0b1629] border-[#d4af5e]/70"
                 : "bg-[#fffef8] border-[#b8923e]/70"

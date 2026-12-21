@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Volume2, VolumeX, X } from "lucide-react";
 import type { WinVideoSources } from "@/data/winVideos";
@@ -95,7 +96,11 @@ export function WinVideoOverlay({
     }
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  // Render via portal onto document.body so the video escapes #landscape-app-root's
+  // 90deg CSS rotation and always plays upright in true full-screen portrait on mobile.
+  return createPortal(
     <AnimatePresence>
       {open && sources && (
         <motion.div
@@ -104,9 +109,9 @@ export function WinVideoOverlay({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-[120] w-dvw h-dvh bg-black overflow-hidden"
+          className="fixed inset-0 z-[200] w-dvw h-dvh bg-black overflow-hidden"
         >
-          {/* Edge-to-edge full-screen video */}
+          {/* Edge-to-edge full-screen portrait video */}
           <video
             ref={videoRef}
             autoPlay
@@ -165,6 +170,7 @@ export function WinVideoOverlay({
           </div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

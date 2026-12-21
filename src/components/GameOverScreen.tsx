@@ -63,7 +63,7 @@ export function GameOverScreen({
               }`}
             >
               <span>{champion.name}</span>
-              <span className="relative inline-block w-32 h-16 sm:w-48 sm:h-24 lg:w-64 lg:h-36 -my-2.5 sm:-my-4 lg:-my-7 shrink-0 select-none pointer-events-none drop-shadow-[0_8px_22px_rgba(234,179,8,0.45)]">
+              <span className="landscape-gameover-badge relative inline-block w-32 h-16 sm:w-48 sm:h-24 lg:w-64 lg:h-36 -my-2.5 sm:-my-4 lg:-my-7 shrink-0 select-none pointer-events-none drop-shadow-[0_8px_22px_rgba(234,179,8,0.45)]">
                 <Image
                   src="/win-clean.png"
                   alt="Winner"

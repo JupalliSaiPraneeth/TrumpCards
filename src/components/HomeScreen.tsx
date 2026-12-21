@@ -295,7 +295,7 @@ export function HomeScreen({
       className="relative z-10 flex flex-col items-center justify-center h-full w-full overflow-hidden px-3 sm:px-4 py-2 sm:py-4"
     >
       {/* Ornate Filigree Gold Banner Plaque */}
-      <div className="relative flex flex-col items-center mb-1.5 sm:mb-2">
+      <div className="landscape-home-plaque relative flex flex-col items-center mb-1.5 sm:mb-2">
         <svg
           width="240"
           height="20"
@@ -359,7 +359,7 @@ export function HomeScreen({
       {/* Regal Embossed Metallic Gold Letter-by-Letter Title */}
       <h1
         aria-label={TITLE_TEXT}
-        className="font-bold text-[2.25rem] sm:text-5xl md:text-[4.25rem] xl:text-[5rem] tracking-[0.04em] leading-[1.06] pb-0.5 sm:pb-1 text-center mb-1 sm:mb-3 select-none whitespace-nowrap shrink-0"
+        className="landscape-home-title font-bold text-[2.25rem] sm:text-5xl md:text-[4.25rem] xl:text-[5rem] tracking-[0.04em] leading-[1.06] pb-0.5 sm:pb-1 text-center mb-1 sm:mb-3 select-none whitespace-nowrap shrink-0"
       >
         {TITLE_TEXT.split("").map((char, idx) => (
           <span
@@ -376,7 +376,7 @@ export function HomeScreen({
       {/* Centerpiece Deck with Unfolding Gold Wireframe Fan & Gentle Parallax */}
       <div
         ref={stageRef}
-        className="relative flex items-center justify-center h-[200px] sm:h-[268px] lg:h-[315px] xl:h-[345px] w-full max-w-3xl mb-2 sm:mb-5 scale-[0.68] sm:scale-[0.88] lg:scale-[0.98] xl:scale-[1.06] shrink-0"
+        className="landscape-deck-stage relative flex items-center justify-center h-[200px] sm:h-[268px] lg:h-[315px] xl:h-[345px] w-full max-w-3xl mb-2 sm:mb-5 scale-[0.68] sm:scale-[0.88] lg:scale-[0.98] xl:scale-[1.06] shrink-0"
       >
         {/* Soft golden halo behind deck */}
         <div
@@ -440,24 +440,24 @@ export function HomeScreen({
         </div>
       </div>
 
-      {/* Four Ornate Double-Gold Framed Buttons (2x2 on mobile, single row on tablet+) */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2 sm:gap-4 mb-2.5 sm:mb-4 w-full max-w-[320px] sm:max-w-none shrink-0">
-        <button onClick={onPlay} className={`${royalBtnClass} sm:px-9`}>
+      {/* Four Ornate Double-Gold Framed Buttons (2x2 on portrait mobile, single row on tablet+) */}
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2 sm:gap-3 lg:gap-4 mb-2.5 sm:mb-4 w-full max-w-[320px] sm:max-w-none shrink-0">
+        <button onClick={onPlay} className={`${royalBtnClass} landscape-home-btn sm:px-7 lg:px-9`}>
           Play Game
         </button>
 
-        <button onClick={handleShuffle} className={royalBtnClass}>
+        <button onClick={handleShuffle} className={`${royalBtnClass} landscape-home-btn`}>
           Shuffle
         </button>
 
         <button
           onClick={() => setShowDeckPreview((v) => !v)}
-          className={royalBtnClass}
+          className={`${royalBtnClass} landscape-home-btn`}
         >
           View Deck
         </button>
 
-        <button onClick={onHowToPlay} className={royalBtnClass}>
+        <button onClick={onHowToPlay} className={`${royalBtnClass} landscape-home-btn`}>
           Rules
         </button>
       </div>

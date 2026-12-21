@@ -50,23 +50,25 @@ export function BattleArena({
   const [isShortLandscape, setIsShortLandscape] = useState(false);
 
   useEffect(() => {
-    // Match portrait phones (< 768px) AND rotated landscape phones (height <= 520px)
-    const mobileMq = window.matchMedia("(max-width: 767px), (max-height: 520px)");
-    const desktopMq = window.matchMedia("(min-width: 1024px)");
-    const shortMq = window.matchMedia("(max-height: 520px)");
     const sync = () => {
-      setIsMobileView(mobileMq.matches);
-      setIsDesktopView(desktopMq.matches);
-      setIsShortLandscape(shortMq.matches);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      // When CSS auto-rotates mobile/tablet portrait (< 1024px & portrait) into landscape,
+      // effective canvas width & height swap!
+      const isCssRotated = vh > vw && vw < 1024;
+      const effW = isCssRotated ? vh : vw;
+      const effH = isCssRotated ? vw : vh;
+
+      setIsMobileView(effW < 768 || effH <= 520);
+      setIsDesktopView(effW >= 1024);
+      setIsShortLandscape(effH <= 520);
     };
     sync();
-    mobileMq.addEventListener("change", sync);
-    desktopMq.addEventListener("change", sync);
-    shortMq.addEventListener("change", sync);
+    window.addEventListener("resize", sync);
+    window.addEventListener("orientationchange", sync);
     return () => {
-      mobileMq.removeEventListener("change", sync);
-      desktopMq.removeEventListener("change", sync);
-      shortMq.removeEventListener("change", sync);
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("orientationchange", sync);
     };
   }, []);
 
@@ -121,52 +123,63 @@ export function BattleArena({
     ? ATTRIBUTE_MAP[state.selectedCategory]
     : null;
 
-  const playersGridClass =
-    playerCount <= 2
-      ? "grid grid-cols-2 sm:inline-flex"
-      : playerCount === 3
-      ? "grid grid-cols-3 sm:inline-flex"
-      : playerCount === 4
-      ? "grid grid-cols-2 sm:inline-flex"
-      : "grid grid-cols-3 sm:inline-flex";
+  const playersGridClass = isShortLandscape
+    ? "inline-flex"
+    : playerCount <= 2
+    ? "grid grid-cols-2 sm:inline-flex"
+    : playerCount === 3
+    ? "grid grid-cols-3 sm:inline-flex"
+    : playerCount === 4
+    ? "grid grid-cols-2 sm:inline-flex"
+    : "grid grid-cols-3 sm:inline-flex";
 
   // Always one horizontal row in landscape (mobile, tablet, laptop, large monitors).
   const seatRowClass = "flex flex-nowrap items-center justify-center";
 
   // Responsive card dimensions that scale down smoothly as player count grows (2 → 6)
   const getSeatDimensions = () => {
-    // Rotated phone / short landscape screens (height <= 520px):
-    // wide horizontal single row with compact height so all 2–6 cards + category/next bar fit cleanly.
+    // Rotated phone / short landscape screens (effective height <= 520px):
+    // true playing-card rectangles (~5:7) with clean clearance for the lifted category/next bar.
     if (isShortLandscape) {
       switch (playerCount) {
         case 2:
           return {
-            width: "clamp(104px, calc((100vw - 120px) / 4), 156px)",
-            art: "clamp(72px, calc(100dvh - 256px), 156px)",
+            width: "clamp(108px, calc((var(--app-h) - 208px) * 0.72), 162px)",
+            art: isRevealPhase
+              ? "clamp(90px, calc(var(--app-h) - 258px), 172px)"
+              : "clamp(102px, calc(var(--app-h) - 242px), 188px)",
             gap: "gap-6 sm:gap-10",
           };
         case 3:
           return {
-            width: "clamp(96px, calc((100vw - 100px) / 4), 146px)",
-            art: "clamp(68px, calc(100dvh - 256px), 148px)",
+            width: "clamp(100px, calc((var(--app-h) - 214px) * 0.70), 152px)",
+            art: isRevealPhase
+              ? "clamp(84px, calc(var(--app-h) - 262px), 162px)"
+              : "clamp(94px, calc(var(--app-h) - 246px), 178px)",
             gap: "gap-4 sm:gap-7",
           };
         case 4:
           return {
-            width: "clamp(90px, calc((100vw - 88px) / 4.3), 138px)",
-            art: "clamp(66px, calc(100dvh - 256px), 140px)",
+            width: "clamp(90px, min(calc((var(--app-w) - 80px) / 4), calc((var(--app-h) - 220px) * 0.68)), 142px)",
+            art: isRevealPhase
+              ? "clamp(78px, calc(var(--app-h) - 266px), 152px)"
+              : "clamp(86px, calc(var(--app-h) - 250px), 166px)",
             gap: "gap-3 sm:gap-5",
           };
         case 5:
           return {
-            width: "clamp(84px, calc((100vw - 84px) / 5.2), 128px)",
-            art: "clamp(62px, calc(100dvh - 256px), 132px)",
+            width: "clamp(82px, min(calc((var(--app-w) - 72px) / 5), calc((var(--app-h) - 224px) * 0.66)), 130px)",
+            art: isRevealPhase
+              ? "clamp(72px, calc(var(--app-h) - 270px), 140px)"
+              : "clamp(80px, calc(var(--app-h) - 254px), 154px)",
             gap: "gap-2.5 sm:gap-4",
           };
         default: // 6 players
           return {
-            width: "clamp(78px, calc((100vw - 84px) / 6.2), 118px)",
-            art: "clamp(58px, calc(100dvh - 256px), 124px)",
+            width: "clamp(74px, min(calc((var(--app-w) - 76px) / 6), calc((var(--app-h) - 228px) * 0.65)), 118px)",
+            art: isRevealPhase
+              ? "clamp(66px, calc(var(--app-h) - 274px), 128px)"
+              : "clamp(72px, calc(var(--app-h) - 258px), 140px)",
             gap: "gap-2 sm:gap-3",
           };
       }
@@ -176,87 +189,87 @@ export function BattleArena({
       switch (playerCount) {
         case 2:
           return {
-            width: "clamp(180px, min(30vw, 31dvh), 268px)",
+            width: "clamp(180px, min(calc(var(--app-w) * 0.30), calc(var(--app-h) * 0.31)), 268px)",
             art: isRevealPhase
-              ? "clamp(112px, calc(100dvh - 442px), 240px)"
-              : "clamp(138px, calc(100dvh - 412px), 270px)",
+              ? "clamp(112px, calc(var(--app-h) - 442px), 240px)"
+              : "clamp(138px, calc(var(--app-h) - 412px), 270px)",
             gap: "gap-8 lg:gap-14",
           };
         case 3:
           return {
-            width: "clamp(156px, calc((min(100vw, 1180px) - 110px) / 3), 242px)",
+            width: "clamp(156px, calc((min(var(--app-w), 1180px) - 110px) / 3), 242px)",
             art: isRevealPhase
-              ? "clamp(104px, calc(100dvh - 455px), 220px)"
-              : "clamp(124px, calc(100dvh - 425px), 244px)",
+              ? "clamp(104px, calc(var(--app-h) - 455px), 220px)"
+              : "clamp(124px, calc(var(--app-h) - 425px), 244px)",
             gap: "gap-6 lg:gap-9",
           };
         case 4:
           return {
-            width: "clamp(144px, calc((min(100vw, 1220px) - 120px) / 4), 216px)",
+            width: "clamp(144px, calc((min(var(--app-w), 1220px) - 120px) / 4), 216px)",
             art: isRevealPhase
-              ? "clamp(96px, calc(100dvh - 465px), 198px)"
-              : "clamp(114px, calc(100dvh - 435px), 222px)",
+              ? "clamp(96px, calc(var(--app-h) - 465px), 198px)"
+              : "clamp(114px, calc(var(--app-h) - 435px), 222px)",
             gap: "gap-4 lg:gap-6",
           };
         case 5:
           return {
-            width: "clamp(132px, calc((min(100vw, 1260px) - 130px) / 5), 198px)",
+            width: "clamp(132px, calc((min(var(--app-w), 1260px) - 130px) / 5), 198px)",
             art: isRevealPhase
-              ? "clamp(90px, calc(100dvh - 472px), 184px)"
-              : "clamp(106px, calc(100dvh - 444px), 206px)",
+              ? "clamp(90px, calc(var(--app-h) - 472px), 184px)"
+              : "clamp(106px, calc(var(--app-h) - 444px), 206px)",
             gap: "gap-3 lg:gap-5",
           };
         default: // 6 players
           return {
-            width: "clamp(118px, calc((min(100vw, 1280px) - 140px) / 6), 182px)",
+            width: "clamp(118px, calc((min(var(--app-w), 1280px) - 140px) / 6), 182px)",
             art: isRevealPhase
-              ? "clamp(84px, calc(100dvh - 480px), 172px)"
-              : "clamp(98px, calc(100dvh - 452px), 192px)",
+              ? "clamp(84px, calc(var(--app-h) - 480px), 172px)"
+              : "clamp(98px, calc(var(--app-h) - 452px), 192px)",
             gap: "gap-2.5 lg:gap-3.5",
           };
       }
     }
 
-    // Mobile & Tablet (< 1024px) — always one single horizontal row with true playing-card proportions
+    // Tablet Landscape (768–1023px width, height > 520px)
     switch (playerCount) {
       case 2:
         return {
-          width: "clamp(124px, calc((100vw - 28px) / 2), 232px)",
+          width: "clamp(124px, calc((var(--app-w) - 28px) / 2), 232px)",
           art: isRevealPhase
-            ? "clamp(108px, min(42vw, calc(100dvh - 458px)), 224px)"
-            : "clamp(126px, min(48vw, calc(100dvh - 430px)), 252px)",
+            ? "clamp(108px, min(calc(var(--app-w) * 0.42), calc(var(--app-h) - 458px)), 224px)"
+            : "clamp(126px, min(calc(var(--app-w) * 0.48), calc(var(--app-h) - 430px)), 252px)",
           gap: "gap-3 sm:gap-7",
         };
       case 3:
         return {
-          width: "clamp(96px, calc((100vw - 32px) / 3), 204px)",
+          width: "clamp(96px, calc((var(--app-w) - 32px) / 3), 204px)",
           art: isRevealPhase
-            ? "clamp(84px, min(30vw, calc(100dvh - 468px)), 196px)"
-            : "clamp(96px, min(34vw, calc(100dvh - 440px)), 220px)",
+            ? "clamp(84px, min(calc(var(--app-w) * 0.30), calc(var(--app-h) - 468px)), 196px)"
+            : "clamp(96px, min(calc(var(--app-w) * 0.34), calc(var(--app-h) - 440px)), 220px)",
           gap: "gap-2 sm:gap-5",
         };
       case 4:
         return {
-          width: "clamp(76px, calc((100vw - 34px) / 4), 178px)",
+          width: "clamp(76px, calc((var(--app-w) - 34px) / 4), 178px)",
           art: isRevealPhase
-            ? "clamp(64px, min(23vw, calc(100dvh - 478px)), 176px)"
-            : "clamp(74px, min(26vw, calc(100dvh - 450px)), 196px)",
+            ? "clamp(64px, min(calc(var(--app-w) * 0.23), calc(var(--app-h) - 478px)), 176px)"
+            : "clamp(74px, min(calc(var(--app-w) * 0.26), calc(var(--app-h) - 450px)), 196px)",
           gap: "gap-1.5 sm:gap-4",
         };
       case 5:
         return {
-          width: "clamp(62px, calc((100vw - 32px) / 5), 146px)",
+          width: "clamp(62px, calc((var(--app-w) - 32px) / 5), 146px)",
           art: isRevealPhase
-            ? "clamp(54px, min(19vw, calc(100dvh - 486px)), 152px)"
-            : "clamp(62px, min(22vw, calc(100dvh - 456px)), 166px)",
+            ? "clamp(54px, min(calc(var(--app-w) * 0.19), calc(var(--app-h) - 486px)), 152px)"
+            : "clamp(62px, min(calc(var(--app-w) * 0.22), calc(var(--app-h) - 456px)), 166px)",
           gap: "gap-1 sm:gap-3",
         };
       default: // 6 players
         return {
-          width: "clamp(52px, calc((100vw - 36px) / 6), 124px)",
+          width: "clamp(52px, calc((var(--app-w) - 36px) / 6), 124px)",
           art: isRevealPhase
-            ? "clamp(46px, min(16vw, calc(100dvh - 492px)), 138px)"
-            : "clamp(52px, min(19vw, calc(100dvh - 462px)), 148px)",
+            ? "clamp(46px, min(calc(var(--app-w) * 0.16), calc(var(--app-h) - 492px)), 138px)"
+            : "clamp(52px, min(calc(var(--app-w) * 0.19), calc(var(--app-h) - 462px)), 148px)",
           gap: "gap-1 sm:gap-2.5",
         };
     }
@@ -274,7 +287,9 @@ export function BattleArena({
       {/* Minimal translucent single-strip scoreboard bar */}
       <section
         aria-label="Players"
-        className={`shrink-0 mx-auto w-full sm:w-auto max-w-full border rounded-none overflow-hidden backdrop-blur-[2px] ${playersGridClass} ${
+        className={`shrink-0 mx-auto max-w-full border rounded-none overflow-hidden backdrop-blur-[2px] ${
+          isShortLandscape ? "w-auto" : "w-full sm:w-auto"
+        } ${playersGridClass} ${
           isDark
             ? "bg-black/26 border-[#d4af5e]/45"
             : "bg-white/26 border-[#9c7426]/40"
@@ -324,8 +339,18 @@ export function BattleArena({
       <section className="relative flex-1 min-h-0 w-full flex flex-col items-center justify-center">
         {/* === PHYSICAL RIFFLE SHUFFLE & EQUAL DEAL === */}
         {state.phase === "dealing" && (
-          <div className="flex flex-col items-center gap-5 sm:gap-8">
-            <div className="scale-[0.76] sm:scale-100">
+          <div
+            className={`flex flex-col items-center ${
+              isShortLandscape ? "gap-1 pb-2" : "gap-5 sm:gap-8"
+            }`}
+          >
+            <div
+              className={
+                isShortLandscape
+                  ? "scale-[0.58] -my-14"
+                  : "scale-[0.76] sm:scale-100"
+              }
+            >
               <ShuffleDeck
                 cardCount={state.totalCardsInPlay}
                 size="lg"
@@ -335,22 +360,28 @@ export function BattleArena({
               />
             </div>
             <div
-              className={`text-center border px-4 sm:px-5 py-2 sm:py-2.5 shadow-sm rounded-none backdrop-blur-sm ${
+              className={`shrink-0 text-center border rounded-none backdrop-blur-[3px] ${
+                isShortLandscape ? "px-4 py-1.5" : "px-4 sm:px-5 py-2 sm:py-2.5"
+              } ${
                 isDark
-                  ? "bg-[#0d1628]/92 border-[#d4af5e]/55"
-                  : "bg-white/95 border-[#cbd5e1]"
+                  ? "bg-black/38 border-[#d4af5e]/55"
+                  : "bg-white/45 border-[#9c7426]/50"
               }`}
             >
               <p
-                className={`text-xs font-extrabold uppercase tracking-[0.22em] ${
+                className={`${
+                  isShortLandscape ? "text-[10px]" : "text-xs"
+                } font-extrabold uppercase tracking-[0.22em] ${
                   isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
                 }`}
               >
                 Shuffling &amp; Dealing
               </p>
               <p
-                className={`text-[11px] font-semibold mt-0.5 tabular-nums ${
-                  isDark ? "text-[#94a3b8]" : "text-[#64748b]"
+                className={`${
+                  isShortLandscape ? "text-[9px]" : "text-[11px]"
+                } font-semibold mt-0.5 tabular-nums ${
+                  isDark ? "text-[#cbd5e1]" : "text-[#475569]"
                 }`}
               >
                 {Math.floor(state.totalCardsInPlay / playerCount)} cards each
@@ -367,12 +398,12 @@ export function BattleArena({
           <div
             className={`w-full h-full min-h-0 flex flex-col items-center ${
               isShortLandscape
-                ? "justify-start gap-1 pt-0.5 pb-1"
+                ? "justify-start gap-1 pt-0 pb-7"
                 : "justify-center lg:justify-start gap-3 sm:gap-4 pt-1 sm:pt-2 pb-10 sm:pb-14 lg:pb-18"
             }`}
           >
             {/* Reserved top category pill slot (prevents vertical shift when locked) */}
-            <div className="shrink-0 h-5 sm:h-6 flex items-center justify-center">
+            <div className={`shrink-0 flex items-center justify-center ${isShortLandscape ? "h-3" : "h-5 sm:h-6"}`}>
               <AnimatePresence mode="wait">
                 {selectedMeta && (isCountdownPhase || isRevealPhase) && (
                   <motion.div
@@ -638,7 +669,7 @@ export function BattleArena({
             <div
               className={`shrink-0 w-full flex items-start justify-center ${
                 isShortLandscape
-                  ? "min-h-[58px] pt-0.5"
+                  ? "min-h-[54px] pt-0 mb-2 px-4"
                   : "min-h-[96px] lg:min-h-[92px] pt-1"
               }`}
             >
