@@ -44,13 +44,23 @@ export type CharacterId =
   | "piisuke"
   | "grandma"
   | "sunekichi"
-  | "sumire"
   | "peko"
   | "riruru"
   | "kibo"
   | "muku"
   | "mrs-honekawa"
-  | "mrs-minamoto";
+  | "mrs-minamoto"
+  | "toriho"
+  | "abdil"
+  | "kassim"
+  | "genie-bottle"
+  | "harun-al-rashid"
+  | "genie-lamp"
+  | "time-patrol"
+  | "mikujin"
+  | "emperor-odrom"
+  | "dragon"
+  | "desert-captain";
 
 export interface CharacterAttributes {
   strength: number;

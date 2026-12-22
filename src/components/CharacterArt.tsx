@@ -594,23 +594,6 @@ function renderPortrait(id: CharacterId) {
         </g>
       );
 
-    case "sumire":
-      return (
-        <g>
-          {/* Flowing idol hair */}
-          <path d="M18 110 Q14 36 60 22 Q106 36 102 110 Z" fill="#7c2d12" stroke={INK} strokeWidth="3.2" />
-          <path d="M24 120 Q30 92 60 92 Q90 92 96 120 Z" fill="#fb7185" stroke={INK} strokeWidth="3.2" />
-          <ellipse cx="60" cy="60" rx="31" ry="32" fill="#ffe8d6" stroke={INK} strokeWidth="3.2" />
-          <path d="M27 54 Q30 22 60 22 Q90 22 93 54 Q76 38 60 44 Q44 38 27 54 Z" fill="#7c2d12" stroke={INK} strokeWidth="2.8" />
-          <Eyes x1={46} x2={74} y={59} rx={8} ry={9.5} color="#9f1239" />
-          <ellipse cx="36" cy="70" rx="5.5" ry="3" fill="#fb7185" opacity="0.6" />
-          <ellipse cx="84" cy="70" rx="5.5" ry="3" fill="#fb7185" opacity="0.6" />
-          <path d="M50 76 Q60 86 70 76" fill="none" stroke={INK} strokeWidth="2.8" strokeLinecap="round" />
-          {/* Star hair clip */}
-          <path d="M36 28 L39 35 L46 36 L41 41 L42 48 L36 44 L30 48 L31 41 L26 36 L33 35 Z" fill="#ffd600" stroke={INK} strokeWidth="2.2" />
-        </g>
-      );
-
     case "peko":
       return (
         <g>

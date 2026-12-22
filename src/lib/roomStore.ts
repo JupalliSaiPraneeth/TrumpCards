@@ -215,16 +215,11 @@ function sanitizeGameStateForPlayer(
 
   const players = state.players.map((p) => {
     const isSelf = p.id === viewerId;
-    const deck = p.deck.map((card, idx) => {
-      if (isSelf && idx === 0 && (state.phase === "choosing" || state.phase === "countdown")) {
-        return card;
-      }
-      if (isSelf && state.phase === "turn_intro" && idx === 0) {
-        return HIDDEN_CARD;
-      }
-      return HIDDEN_CARD;
-    });
-    return { ...p, deck };
+    if (isSelf && state.phase !== "dealing") {
+      // Each player can view all of their own cards in exact play order.
+      return { ...p };
+    }
+    return { ...p, deck: p.deck.map(() => HIDDEN_CARD) };
   });
 
   const playedCards: Record<string, CharacterCard> = {};

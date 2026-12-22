@@ -70,7 +70,37 @@ export default function HomePage() {
   useAutoLandscape(isBattle);
 
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [deckModalOpenId, setDeckModalOpenId] = useState<string | null>(null);
   const homeShuffleRef = useRef<ShuffleDeckHandle | null>(null);
+
+  const activeBattleState = isOnlineActive ? onlineGameState : state;
+  const headerMyDeckPlayer = (() => {
+    if (!isBattle || !activeBattleState || activeBattleState.phase === "dealing") {
+      return null;
+    }
+    if (isOnlineActive && online.session) {
+      return (
+        activeBattleState.players.find((p) => p.id === online.session!.playerId) ??
+        null
+      );
+    }
+    if (activeBattleState.mode === "single") {
+      return activeBattleState.players.find((p) => !p.isAI) ?? null;
+    }
+    const ap = activeBattleState.players.find(
+      (p) => p.id === activeBattleState.activePlayerId
+    );
+    return ap && !ap.isAI ? ap : null;
+  })();
+  const headerMyCardsCount = headerMyDeckPlayer
+    ? headerMyDeckPlayer.deck.length +
+      (activeBattleState?.playedCards[headerMyDeckPlayer.id] ? 1 : 0)
+    : 0;
+  const headerMyCardsLabel = headerMyDeckPlayer
+    ? isOnlineActive || activeBattleState?.mode === "single"
+      ? `My Cards (${headerMyCardsCount})`
+      : `${headerMyDeckPlayer.name} (${headerMyCardsCount})`
+    : undefined;
 
   const bgVariant =
     activeScreen === "battle"
@@ -143,6 +173,13 @@ export default function HomePage() {
             ? handleRestart
             : undefined
         }
+        myCardsCount={headerMyCardsCount}
+        myCardsLabel={headerMyCardsLabel}
+        onOpenMyCards={
+          headerMyDeckPlayer
+            ? () => setDeckModalOpenId(headerMyDeckPlayer.id)
+            : undefined
+        }
       />
 
       <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -190,6 +227,9 @@ export default function HomePage() {
                 muted={settings.muted}
                 localPlayerId={online.session?.playerId}
                 canAdvanceOnline={onlineCanAdvance}
+                deckModalOpenId={deckModalOpenId}
+                onSetDeckModalOpenId={setDeckModalOpenId}
+                onRefreshDeck={online.refreshSnapshot}
                 onFinishDealing={() => {}}
                 onReadyToPeek={online.flip}
                 onSelectCategory={online.selectCategory}
@@ -268,6 +308,8 @@ export default function HomePage() {
                 state={state}
                 countdownValue={countdownValue}
                 muted={settings.muted}
+                deckModalOpenId={deckModalOpenId}
+                onSetDeckModalOpenId={setDeckModalOpenId}
                 onFinishDealing={finishDealing}
                 onReadyToPeek={readyToPeek}
                 onSelectCategory={selectCategory}

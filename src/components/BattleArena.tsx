@@ -10,6 +10,7 @@ import { Countdown } from "./Countdown";
 import { ResultAnnouncement } from "./ResultAnnouncement";
 import { ShuffleDeck } from "./ShuffleDeck";
 import { WinVideoOverlay } from "./WinVideoOverlay";
+import { MyDeckModal } from "./MyDeckModal";
 import { ATTRIBUTE_MAP } from "@/data/characters";
 import { getWinVideoSources } from "@/data/winVideos";
 import { getActivePlayers, hasActiveHumanPlayer } from "@/lib/gameEngine";
@@ -22,6 +23,9 @@ interface BattleArenaProps {
   muted?: boolean;
   localPlayerId?: string;
   canAdvanceOnline?: boolean;
+  deckModalOpenId?: string | null;
+  onSetDeckModalOpenId?: (playerId: string | null) => void;
+  onRefreshDeck?: () => void;
   onFinishDealing: () => void;
   onReadyToPeek: () => void;
   onSelectCategory: (key: AttributeKey) => void;
@@ -41,6 +45,9 @@ export function BattleArena({
   muted = false,
   localPlayerId,
   canAdvanceOnline = true,
+  deckModalOpenId,
+  onSetDeckModalOpenId,
+  onRefreshDeck,
   onFinishDealing,
   onReadyToPeek,
   onSelectCategory,
@@ -48,6 +55,9 @@ export function BattleArena({
 }: BattleArenaProps) {
   const isDark = useSiteTheme() === "mono";
   const [dismissedVideoKey, setDismissedVideoKey] = useState<string | null>(null);
+  const [internalDeckOwnerOpenId, setInternalDeckOwnerOpenId] = useState<string | null>(null);
+  const deckOwnerOpenId = deckModalOpenId !== undefined ? deckModalOpenId : internalDeckOwnerOpenId;
+  const setDeckOwnerOpenId = onSetDeckModalOpenId ?? setInternalDeckOwnerOpenId;
   const [isMobileView, setIsMobileView] = useState(false);
   const [isDesktopView, setIsDesktopView] = useState(false);
   const [isShortLandscape, setIsShortLandscape] = useState(false);
@@ -78,6 +88,22 @@ export function BattleArena({
   const activePlayer = state.players.find((p) => p.id === state.activePlayerId);
   const topCard = activePlayer?.deck[0];
   const playerCount = state.players.length;
+
+  // Player whose own ordered deck can be viewed right now:
+  // - Online mode: always the local viewer's own deck (server-redacted for everyone else).
+  // - Local Single vs AI: the human player's deck.
+  // - Local Pass-and-Play: the active human player on turn.
+  const myDeckPlayer = (() => {
+    if (state.phase === "dealing") return null;
+    if (localPlayerId) {
+      return state.players.find((p) => p.id === localPlayerId) ?? null;
+    }
+    if (state.mode === "single") {
+      return state.players.find((p) => !p.isAI) ?? null;
+    }
+    return activePlayer && !activePlayer.isAI ? activePlayer : null;
+  })();
+  const isMyDeckOpen = Boolean(myDeckPlayer && deckOwnerOpenId === myDeckPlayer.id);
   const isRevealPhase = state.phase === "reveal" || state.phase === "collecting";
   const isCountdownPhase = state.phase === "countdown";
   const activePlayersLeft = getActivePlayers(state.players);
@@ -486,19 +512,15 @@ export function BattleArena({
                 return (
                   <div
                     key={p.id}
-                    className={`flex flex-col items-center shrink-0 transition-[opacity,filter] duration-300 ${
+                    className={`flex flex-col items-center shrink-0 transition-opacity duration-300 ${
                       isShortLandscape ? "gap-0.5" : "gap-1 sm:gap-1.5"
-                    } ${
-                      isOutSeat
-                        ? "opacity-45"
-                        : isInactiveShaded
-                          ? "opacity-65 grayscale-[35%]"
-                          : "opacity-100"
-                    }`}
+                    } ${isOutSeat ? "opacity-45" : "opacity-100"}`}
                   >
                     {/* Fixed player nameplate */}
                     <span
-                      className={`px-1.5 sm:px-2.5 py-[1px] sm:py-0.5 border font-bold uppercase tracking-wider truncate rounded-none max-w-full leading-tight backdrop-blur-[2px] transition-colors ${
+                      className={`px-1.5 sm:px-2.5 py-[1px] sm:py-0.5 border font-bold uppercase tracking-wider truncate rounded-none max-w-full leading-tight backdrop-blur-[2px] transition-all ${
+                        isInactiveShaded ? "opacity-65" : "opacity-100"
+                      } ${
                         seatCardSize === "xs"
                           ? "text-[8px] sm:text-[10px]"
                           : "text-[10px] sm:text-xs"
@@ -656,18 +678,37 @@ export function BattleArena({
                       </motion.div>
                     )}
 
-                    {/* Subtle card count under seat (hidden on ultra-tight 2-row mobile) */}
-                    <span
-                      className={`${
-                        isShortLandscape ? "hidden" : "block"
-                      } text-[9px] sm:text-[11px] font-bold tabular-nums tracking-wide ${
-                        isDark ? "text-[#cbd5e1]" : "text-[#475569]"
-                      }`}
-                    >
-                      {isOutSeat
-                        ? "0 cards"
-                        : `${remainingCount} card${remainingCount === 1 ? "" : "s"}`}
-                    </span>
+                    {/* Subtle card count under seat (viewer's own count opens ordered deck modal) */}
+                    {!isOutSeat && myDeckPlayer?.id === p.id ? (
+                      <button
+                        type="button"
+                        onClick={() => setDeckOwnerOpenId(p.id)}
+                        className={`${
+                          isShortLandscape ? "hidden" : "inline-flex"
+                        } items-center gap-1 text-[9px] sm:text-[11px] font-bold tabular-nums tracking-wide cursor-pointer hover:underline transition-colors ${
+                          isDark
+                            ? "text-[#f0cf7b] hover:text-[#fff6d6]"
+                            : "text-[#8a6113] hover:text-[#0f172a]"
+                        }`}
+                      >
+                        <span>
+                          {remainingCount} card{remainingCount === 1 ? "" : "s"}
+                        </span>
+                        <span className="opacity-70">• View</span>
+                      </button>
+                    ) : (
+                      <span
+                        className={`${
+                          isShortLandscape ? "hidden" : "block"
+                        } text-[9px] sm:text-[11px] font-bold tabular-nums tracking-wide ${
+                          isDark ? "text-[#cbd5e1]" : "text-[#475569]"
+                        }`}
+                      >
+                        {isOutSeat
+                          ? "0 cards"
+                          : `${remainingCount} card${remainingCount === 1 ? "" : "s"}`}
+                      </span>
+                    )}
                   </div>
                 );
               })}
@@ -809,6 +850,14 @@ export function BattleArena({
           </div>
         )}
       </section>
+
+      <MyDeckModal
+        open={isMyDeckOpen}
+        player={myDeckPlayer}
+        playedCard={myDeckPlayer ? state.playedCards[myDeckPlayer.id] ?? null : null}
+        onRefresh={onRefreshDeck}
+        onClose={() => setDeckOwnerOpenId(null)}
+      />
 
       <Countdown
         value={isCountdownPhase ? countdownValue : null}

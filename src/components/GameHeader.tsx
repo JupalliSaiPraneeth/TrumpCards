@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   HelpCircle,
   Home,
+  Layers,
   Menu,
   Moon,
   RotateCcw,
@@ -26,6 +27,9 @@ interface GameHeaderProps {
   onOpenRules: () => void;
   onGoHome: () => void;
   onRestart?: () => void;
+  myCardsCount?: number;
+  myCardsLabel?: string;
+  onOpenMyCards?: () => void;
 }
 
 const ROYAL_ICON_BTN =
@@ -50,6 +54,9 @@ export function GameHeader({
   onOpenRules,
   onGoHome,
   onRestart,
+  myCardsCount = 0,
+  myCardsLabel,
+  onOpenMyCards,
 }: GameHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -147,6 +154,22 @@ export function GameHeader({
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Restart</span>
+              </button>
+            )}
+
+            {screen === "battle" && onOpenMyCards && myCardsCount > 0 && (
+              <button
+                onClick={onOpenMyCards}
+                className={`border border-l-0 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider rounded-none flex items-center gap-1.5 cursor-pointer transition-colors backdrop-blur-[3px] tabular-nums ${
+                  isDark
+                    ? "bg-black/28 hover:bg-black/48 border-[#d4af5e]/50 text-[#f0cf7b] hover:text-[#fff8dc]"
+                    : "bg-white/32 hover:bg-white/55 border-[#9c7426]/45 text-[#8a6113] hover:text-[#0f172a]"
+                }`}
+                title="View your cards in order"
+              >
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">{myCardsLabel ?? `My Cards (${myCardsCount})`}</span>
+                <span className="sm:hidden">{myCardsCount}</span>
               </button>
             )}
           </>

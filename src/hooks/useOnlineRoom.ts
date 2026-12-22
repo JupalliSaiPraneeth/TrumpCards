@@ -85,8 +85,18 @@ export function useOnlineRoom() {
   // Fetch latest room snapshot (with optional version check to minimize Redis reads/payload)
   const fetchSnapshot = useCallback(
     async (activeSession: RoomSession, skipVersionCheck = false) => {
+      const cur = snapshotRef.current;
+      const curSelf = cur?.gameState?.players.find(
+        (p) => p.id === activeSession.playerId
+      );
+      const hasRedactedOwnCard = Boolean(
+        cur?.gameState &&
+          cur.gameState.phase !== "dealing" &&
+          curSelf?.deck.some((c) => c.code === "#??")
+      );
+      const bypassSince = skipVersionCheck || hasRedactedOwnCard;
       const sinceQuery =
-        !skipVersionCheck && versionRef.current !== null
+        !bypassSince && versionRef.current !== null
           ? `&since=${encodeURIComponent(String(versionRef.current))}`
           : "";
       const url = `/api/rooms/${encodeURIComponent(activeSession.roomId)}?playerId=${encodeURIComponent(activeSession.playerId)}&token=${encodeURIComponent(activeSession.token)}${sinceQuery}`;
@@ -438,6 +448,11 @@ export function useOnlineRoom() {
     void sendAction({ action: "restart" });
   }, [sendAction]);
 
+  const refreshSnapshot = useCallback(() => {
+    if (!session) return;
+    void fetchSnapshot(session, true).catch(() => {});
+  }, [session, fetchSnapshot]);
+
   const isAdmin = Boolean(session && snapshot && snapshot.adminId === session.playerId);
 
   return {
@@ -458,5 +473,6 @@ export function useOnlineRoom() {
     selectCategory,
     nextRound,
     restart,
+    refreshSnapshot,
   };
 }

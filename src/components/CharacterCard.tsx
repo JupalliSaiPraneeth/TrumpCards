@@ -74,6 +74,8 @@ export const CharacterCard = memo(function CharacterCard({
   const isXSmall = size === "xs";
   const isSmall = size === "sm";
   const isLarge = size === "lg";
+  const isRedacted = card.code === "#??";
+  const effectiveFaceDown = faceDown || isRedacted;
 
   const widthClass = isXSmall
     ? "w-full max-w-[136px] sm:max-w-[168px] lg:max-w-[192px]"
@@ -122,8 +124,8 @@ export const CharacterCard = memo(function CharacterCard({
     >
       <motion.div
         animate={{
-          rotateY: faceDown ? 180 : 0,
-          scale: faceDown ? 0.985 : 1,
+          rotateY: effectiveFaceDown ? 180 : 0,
+          scale: effectiveFaceDown ? 0.985 : 1,
         }}
         transition={{
           rotateY: { type: "spring", stiffness: 220, damping: 24, mass: 0.9 },
@@ -132,18 +134,28 @@ export const CharacterCard = memo(function CharacterCard({
         className="relative w-full preserve-3d will-change-transform"
       >
         {/* Animated roundwin.png / Tie Crest (unclipped above card edge) */}
-        {status === "winner" && !faceDown && (
+        {status === "winner" && !effectiveFaceDown && (
           <WinnerCrest variant="winner" size="card" />
         )}
-        {status === "tie" && !faceDown && <WinnerCrest variant="tie" />}
+        {status === "tie" && !effectiveFaceDown && <WinnerCrest variant="tie" />}
 
-        {/* FRONT FACE — /mobileblack.png in dark mode, crisp white stock in light mode */}
+        {/* FRONT FACE — keep 3D backface plane free of overflow-hidden / opacity / filter so WebKit & Chrome never bleed through */}
         <div
-          style={{ backgroundColor: isDark ? "#0a1120" : "#ffffff" }}
-          className={`relative w-full backface-hidden rounded-none overflow-hidden select-none transition-shadow ${
-            isXSmall ? "p-1 sm:p-2" : "p-1.5 sm:p-2.5"
-          } ${borderClass}`}
+          style={{
+            backfaceVisibility: "hidden",
+            WebkitBackfaceVisibility: "hidden",
+            transform: "rotateY(0deg) translateZ(1px)",
+            visibility: isRedacted ? "hidden" : "visible",
+          }}
+          className="relative w-full backface-hidden rounded-none select-none"
+          aria-hidden={effectiveFaceDown}
         >
+          <div
+            style={{ backgroundColor: isDark ? "#0a1120" : "#ffffff" }}
+            className={`relative w-full rounded-none overflow-hidden transition-shadow ${
+              isXSmall ? "p-1 sm:p-2" : "p-1.5 sm:p-2.5"
+            } ${borderClass}`}
+          >
           {/* Dark mode card background image (/public/mobileblack-clean.png) */}
           {isDark && (
             <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
@@ -175,7 +187,7 @@ export const CharacterCard = memo(function CharacterCard({
 
           {/* Foreground content */}
           <div className="relative z-10">
-            {/* Sharp-edged Artwork Frame */}
+            {/* Sharp-edged Artwork Frame (never render artwork for server-redacted hidden cards) */}
             <div
               style={{
                 background: card.artBg,
@@ -184,13 +196,15 @@ export const CharacterCard = memo(function CharacterCard({
               }}
               className={`relative w-full ${customArtHeight ? "" : artHeightClass} border rounded-none overflow-hidden`}
             >
-              <CharacterArt
-                key={card.id}
-                characterId={card.id}
-                imageUrl={card.imageUrl}
-                alt={card.name}
-                className="w-full h-full"
-              />
+              {!isRedacted && (
+                <CharacterArt
+                  key={card.id}
+                  characterId={card.id}
+                  imageUrl={card.imageUrl}
+                  alt={card.name}
+                  className="w-full h-full"
+                />
+              )}
             </div>
 
             {/* Clean Nameplate — centered when in portrait or reveal focus mode */}
@@ -393,16 +407,20 @@ export const CharacterCard = memo(function CharacterCard({
               </p>
             )}
           </div>
+          </div>
         </div>
 
-        {/* BACK FACE — /public/backsidecard.png, zero border-radius */}
+        {/* BACK FACE — /public/backsidecard.jpeg, zero border-radius */}
         <div
           style={{
             backgroundColor: isDark ? "#0d1628" : "#ffffff",
             borderColor: isDark ? "rgba(212,175,94,0.6)" : "#d4d4d8",
+            backfaceVisibility: "hidden",
+            WebkitBackfaceVisibility: "hidden",
+            transform: "rotateY(180deg) translateZ(1px)",
           }}
-          className="absolute inset-0 backface-hidden rotate-y-180 rounded-none border card-shadow p-[6px]"
-          aria-hidden={!faceDown}
+          className="absolute inset-0 backface-hidden rounded-none border card-shadow p-[6px]"
+          aria-hidden={!effectiveFaceDown}
         >
           <CardBackDesign compact={isSmall} />
         </div>
