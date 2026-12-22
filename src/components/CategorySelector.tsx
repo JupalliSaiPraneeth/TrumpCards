@@ -28,6 +28,7 @@ interface CategorySelectorProps {
   card: CharacterCard;
   disabled?: boolean;
   layout?: "panel" | "bar";
+  compact?: boolean;
   onSelect: (key: AttributeKey) => void;
 }
 
@@ -41,6 +42,7 @@ export function CategorySelector({
   card,
   disabled = false,
   layout = "panel",
+  compact = false,
   onSelect,
 }: CategorySelectorProps) {
   const isDark = useSiteTheme() === "mono";
@@ -48,18 +50,24 @@ export function CategorySelector({
   if (layout === "bar") {
     return (
       <div
-        className={`w-full max-w-4xl mx-auto border rounded-none p-1.5 sm:p-2 lg:p-3 backdrop-blur-[3px] transition-colors ${
+        className={`w-full max-w-4xl mx-auto border rounded-none backdrop-blur-[3px] transition-colors ${
+          compact ? "px-1.5 py-1" : "p-1.5 sm:p-2 lg:p-3"
+        } ${
           isDark
-            ? "bg-black/34 border-[#d4af5e]/50"
-            : "bg-white/38 border-[#9c7426]/45"
+            ? "bg-black/38 border-[#d4af5e]/55"
+            : "bg-white/42 border-[#9c7426]/50"
         }`}
       >
-        <div className="flex items-center justify-between gap-2 mb-1 sm:mb-1.5">
+        <div
+          className={`flex items-center justify-between gap-2 ${
+            compact ? "mb-0.5" : "mb-1 sm:mb-1.5"
+          }`}
+        >
           <h3
             style={{ fontFamily: "var(--font-orbitron), system-ui, sans-serif" }}
-            className={`text-[9px] sm:text-[11px] font-bold uppercase tracking-[0.08em] ${
-              isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
-            }`}
+            className={`font-bold uppercase tracking-[0.08em] ${
+              compact ? "text-[8px] leading-tight" : "text-[9px] sm:text-[11px]"
+            } ${isDark ? "text-[#f7eccb]" : "text-[#0f172a]"}`}
           >
             Select Category
           </h3>
@@ -69,13 +77,21 @@ export function CategorySelector({
                 ? { backgroundColor: "#f0cf7b", color: "#091326" }
                 : { backgroundColor: "#0f172a", color: "#fef9e7" }
             }
-            className="shrink-0 px-2 py-0.5 rounded-full text-[8px] sm:text-[9px] font-extrabold uppercase tracking-[0.08em]"
+            className={`shrink-0 rounded-full font-extrabold uppercase tracking-[0.08em] ${
+              compact
+                ? "px-1.5 py-[1px] text-[7px] leading-tight"
+                : "px-2 py-0.5 text-[8px] sm:text-[9px]"
+            }`}
           >
             Your Turn
           </span>
         </div>
 
-        <div className="grid grid-cols-7 gap-1 sm:gap-1.5 lg:gap-2">
+        <div
+          className={`grid grid-cols-7 ${
+            compact ? "gap-1" : "gap-1 sm:gap-1.5 lg:gap-2"
+          }`}
+        >
           {ATTRIBUTE_LIST.map((attr) => {
             const value = card.attributes[attr.key];
 
@@ -87,24 +103,32 @@ export function CategorySelector({
                 whileHover={disabled ? {} : { y: -1, scale: 1.02 }}
                 whileTap={disabled ? {} : { scale: 0.97 }}
                 onClick={() => onSelect(attr.key)}
-                className={`group flex flex-col items-center justify-center gap-0.5 px-1 sm:px-1.5 py-1 sm:py-1.5 lg:py-2 border rounded-none text-center transition-colors cursor-pointer disabled:opacity-50 min-w-0 ${
+                className={`group flex flex-col items-center justify-center border rounded-none text-center transition-colors cursor-pointer disabled:opacity-50 min-w-0 ${
+                  compact
+                    ? "gap-0 px-0.5 py-1"
+                    : "gap-0.5 px-1 sm:px-1.5 py-1 sm:py-1.5 lg:py-2"
+                } ${
                   isDark
-                    ? "border-[#d4af5e]/35 hover:border-[#f0cf7b] bg-black/38 hover:bg-[#d4af5e]/20"
-                    : "border-[#9c7426]/40 hover:border-[#0f172a] bg-white/48 hover:bg-white/80"
+                    ? "border-[#d4af5e]/35 hover:border-[#f0cf7b] bg-black/40 hover:bg-[#d4af5e]/20"
+                    : "border-[#9c7426]/40 hover:border-[#0f172a] bg-white/50 hover:bg-white/80"
                 }`}
               >
                 <span
-                  className={`text-[7px] sm:text-[9px] lg:text-[10px] font-bold uppercase tracking-[0.02em] sm:tracking-[0.04em] truncate max-w-full ${
-                    isDark ? "text-[#e2e8f0]" : "text-[#334155]"
-                  }`}
+                  className={`font-bold uppercase truncate max-w-full ${
+                    compact
+                      ? "text-[7px] leading-tight tracking-[0.01em]"
+                      : "text-[7px] sm:text-[9px] lg:text-[10px] tracking-[0.02em] sm:tracking-[0.04em]"
+                  } ${isDark ? "text-[#e2e8f0]" : "text-[#334155]"}`}
                 >
                   {attr.label}
                 </span>
 
                 <span
-                  className={`text-[9px] sm:text-[11px] lg:text-xs font-extrabold tabular-nums whitespace-nowrap ${
-                    isDark ? "text-[#ffffff]" : "text-[#0f172a]"
-                  }`}
+                  className={`font-extrabold tabular-nums whitespace-nowrap ${
+                    compact
+                      ? "text-[9px] leading-tight"
+                      : "text-[9px] sm:text-[11px] lg:text-xs"
+                  } ${isDark ? "text-[#ffffff]" : "text-[#0f172a]"}`}
                 >
                   {formatAttributeValue(attr.key, value)}
                 </span>

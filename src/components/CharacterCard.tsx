@@ -172,19 +172,6 @@ export const CharacterCard = memo(function CharacterCard({
             </div>
           )}
 
-          {/* Thin top color accent rule */}
-          <div
-            className="absolute inset-x-0 top-0 h-[3px] z-10"
-            style={{
-              backgroundColor:
-                status === "winner"
-                  ? "#e6be58"
-                  : isDark
-                    ? "#d4af5e"
-                    : card.themeColor,
-            }}
-          />
-
           {/* Foreground content */}
           <div className="relative z-10">
             {/* Sharp-edged Artwork Frame (never render artwork for server-redacted hidden cards) */}

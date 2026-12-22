@@ -179,42 +179,42 @@ export function BattleArena({
       switch (playerCount) {
         case 2:
           return {
-            width: "clamp(108px, calc((var(--app-h) - 208px) * 0.72), 162px)",
+            width: "clamp(92px, calc((var(--app-h) - 216px) * 0.72), 156px)",
             art: isRevealPhase
-              ? "clamp(90px, calc(var(--app-h) - 258px), 172px)"
-              : "clamp(102px, calc(var(--app-h) - 242px), 188px)",
+              ? "clamp(66px, calc(var(--app-h) - 262px), 160px)"
+              : "clamp(72px, calc(var(--app-h) - 246px), 174px)",
             gap: "gap-6 sm:gap-10",
           };
         case 3:
           return {
-            width: "clamp(100px, calc((var(--app-h) - 214px) * 0.70), 152px)",
+            width: "clamp(86px, calc((var(--app-h) - 220px) * 0.70), 146px)",
             art: isRevealPhase
-              ? "clamp(84px, calc(var(--app-h) - 262px), 162px)"
-              : "clamp(94px, calc(var(--app-h) - 246px), 178px)",
+              ? "clamp(62px, calc(var(--app-h) - 266px), 152px)"
+              : "clamp(68px, calc(var(--app-h) - 250px), 166px)",
             gap: "gap-4 sm:gap-7",
           };
         case 4:
           return {
-            width: "clamp(90px, min(calc((var(--app-w) - 80px) / 4), calc((var(--app-h) - 220px) * 0.68)), 142px)",
+            width: "clamp(80px, min(calc((var(--app-w) - 80px) / 4), calc((var(--app-h) - 224px) * 0.68)), 138px)",
             art: isRevealPhase
-              ? "clamp(78px, calc(var(--app-h) - 266px), 152px)"
-              : "clamp(86px, calc(var(--app-h) - 250px), 166px)",
+              ? "clamp(58px, calc(var(--app-h) - 270px), 144px)"
+              : "clamp(64px, calc(var(--app-h) - 254px), 156px)",
             gap: "gap-3 sm:gap-5",
           };
         case 5:
           return {
-            width: "clamp(82px, min(calc((var(--app-w) - 72px) / 5), calc((var(--app-h) - 224px) * 0.66)), 130px)",
+            width: "clamp(74px, min(calc((var(--app-w) - 72px) / 5), calc((var(--app-h) - 228px) * 0.66)), 128px)",
             art: isRevealPhase
-              ? "clamp(72px, calc(var(--app-h) - 270px), 140px)"
-              : "clamp(80px, calc(var(--app-h) - 254px), 154px)",
+              ? "clamp(54px, calc(var(--app-h) - 274px), 134px)"
+              : "clamp(60px, calc(var(--app-h) - 258px), 146px)",
             gap: "gap-2.5 sm:gap-4",
           };
         default: // 6 players
           return {
-            width: "clamp(74px, min(calc((var(--app-w) - 76px) / 6), calc((var(--app-h) - 228px) * 0.65)), 118px)",
+            width: "clamp(68px, min(calc((var(--app-w) - 76px) / 6), calc((var(--app-h) - 232px) * 0.65)), 116px)",
             art: isRevealPhase
-              ? "clamp(66px, calc(var(--app-h) - 274px), 128px)"
-              : "clamp(72px, calc(var(--app-h) - 258px), 140px)",
+              ? "clamp(52px, calc(var(--app-h) - 278px), 124px)"
+              : "clamp(56px, calc(var(--app-h) - 262px), 134px)",
             gap: "gap-2 sm:gap-3",
           };
       }
@@ -318,7 +318,13 @@ export function BattleArena({
   const showDepthLayers = playerCount <= 4 || isDesktopView;
 
   return (
-    <main className="relative z-10 h-full w-full max-w-7xl mx-auto px-2 sm:px-6 pt-1 sm:pt-2 pb-2 sm:pb-4 flex flex-col gap-1.5 sm:gap-3 overflow-hidden">
+    <main
+      className={`relative z-10 h-full w-full max-w-7xl mx-auto flex flex-col overflow-hidden ${
+        isShortLandscape
+          ? "px-2 pt-0.5 pb-1.5 gap-1"
+          : "px-2 sm:px-6 pt-1 sm:pt-2 pb-2 sm:pb-4 gap-1.5 sm:gap-3"
+      }`}
+    >
       {/* Minimal translucent single-strip scoreboard bar */}
       <section
         aria-label="Players"
@@ -345,7 +351,7 @@ export function BattleArena({
               isActive={player.id === state.activePlayerId && !isRevealPhase}
               isRoundWinner={isRoundWinner}
               isTied={isTied}
-              compact={playerCount >= 4}
+              compact={playerCount >= 4 || isShortLandscape}
               totalCards={state.totalCardsInPlay}
             />
           );
@@ -433,12 +439,20 @@ export function BattleArena({
           <div
             className={`w-full h-full min-h-0 flex flex-col items-center ${
               isShortLandscape
-                ? "justify-start gap-1 pt-0 pb-7"
+                ? "justify-between gap-1 pt-0 pb-0.5"
                 : "justify-center lg:justify-start gap-3 sm:gap-4 pt-1 sm:pt-2 pb-10 sm:pb-14 lg:pb-18"
             }`}
           >
-            {/* Reserved top category pill slot (prevents vertical shift when locked) */}
-            <div className={`shrink-0 flex items-center justify-center ${isShortLandscape ? "h-3" : "h-5 sm:h-6"}`}>
+            {/* Reserved top category pill slot (collapsed on short landscape when empty) */}
+            <div
+              className={`shrink-0 flex items-center justify-center ${
+                isShortLandscape
+                  ? selectedMeta && (isCountdownPhase || isRevealPhase)
+                    ? "h-4"
+                    : "h-0"
+                  : "h-5 sm:h-6"
+              }`}
+            >
               <AnimatePresence mode="wait">
                 {selectedMeta && (isCountdownPhase || isRevealPhase) && (
                   <motion.div
@@ -459,6 +473,11 @@ export function BattleArena({
             </div>
 
             {/* Locked Player Seat Positions */}
+            <div
+              className={`w-full flex items-center justify-center ${
+                isShortLandscape ? "flex-1 min-h-0" : "shrink-0"
+              }`}
+            >
             <div className={`shrink-0 w-full max-w-fit mx-auto ${seatRowClass} ${seatDims.gap}`}>
               {state.players.map((p) => {
                 const isTurn = p.id === activePlayer.id;
@@ -713,13 +732,14 @@ export function BattleArena({
                 );
               })}
             </div>
+            </div>
 
             {/* Persistent bottom action tray (consistent height, lifted clear of bottom bg filigree) */}
             <div
-              className={`shrink-0 w-full flex items-start justify-center ${
+              className={`shrink-0 w-full flex justify-center ${
                 isShortLandscape
-                  ? "min-h-[54px] pt-0 mb-2 px-4"
-                  : "min-h-[96px] lg:min-h-[92px] pt-1"
+                  ? "items-end min-h-[44px] pt-0 pb-0.5 px-2"
+                  : "items-start min-h-[96px] lg:min-h-[92px] pt-1"
               }`}
             >
               <AnimatePresence mode="wait">
@@ -791,6 +811,7 @@ export function BattleArena({
                       <CategorySelector
                         card={topCard}
                         layout="bar"
+                        compact={isShortLandscape}
                         onSelect={onSelectCategory}
                       />
                     </motion.div>

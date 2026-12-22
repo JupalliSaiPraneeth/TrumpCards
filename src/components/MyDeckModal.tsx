@@ -291,15 +291,6 @@ export function MyDeckModal({
                                 : "border-[#cbd5e1] hover:border-[#8a6113]"
                         }`}
                       >
-                        <div
-                          className="h-[3px] w-full shrink-0"
-                          style={{
-                            backgroundColor: isHighlighted
-                              ? "#e6be58"
-                              : entry.card.themeColor,
-                          }}
-                        />
-
                         {/* Artwork with Order & Status Badges */}
                         <div
                           style={{
