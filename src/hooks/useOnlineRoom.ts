@@ -44,12 +44,34 @@ export function useOnlineRoom() {
   const [session, setSession] = useState<RoomSession | null>(null);
   const [snapshot, setSnapshot] = useState<RoomSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [configWarning, setConfigWarning] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [connected, setConnected] = useState(false);
   const [countdownValue, setCountdownValue] = useState<number | null>(null);
 
   const lastAnnouncedRoundRef = useRef<number | null>(null);
   const lastPhaseRef = useRef<string | null>(null);
+  const versionRef = useRef<number | null>(null);
+  const snapshotRef = useRef<RoomSnapshot | null>(null);
+
+  const applySnapshot = useCallback((next: RoomSnapshot) => {
+    snapshotRef.current = next;
+    versionRef.current = next.version;
+    setSnapshot(next);
+    setConnected(true);
+  }, []);
+
+  const clearSessionState = useCallback((nextError?: string) => {
+    saveSession(null);
+    snapshotRef.current = null;
+    versionRef.current = null;
+    setSession(null);
+    setSnapshot(null);
+    setConnected(false);
+    setConfigWarning(null);
+    setCountdownValue(null);
+    if (nextError) setError(nextError);
+  }, []);
 
   // Restore active tab's room session (sessionStorage keeps separate tabs independent)
   useEffect(() => {
@@ -60,51 +82,147 @@ export function useOnlineRoom() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  // Subscribe to real-time SSE stream whenever we have a valid session
+  // Fetch latest room snapshot (with optional version check to minimize Redis reads/payload)
+  const fetchSnapshot = useCallback(
+    async (activeSession: RoomSession, skipVersionCheck = false) => {
+      const sinceQuery =
+        !skipVersionCheck && versionRef.current !== null
+          ? `&since=${encodeURIComponent(String(versionRef.current))}`
+          : "";
+      const url = `/api/rooms/${encodeURIComponent(activeSession.roomId)}?playerId=${encodeURIComponent(activeSession.playerId)}&token=${encodeURIComponent(activeSession.token)}${sinceQuery}`;
+      const res = await fetch(url, { cache: "no-store" });
+      if (res.status === 401 || res.status === 404) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        clearSessionState(data.error ?? "Room closed or unavailable.");
+        return;
+      }
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        if (res.status === 503 && data.error) {
+          setError(data.error);
+        }
+        setConnected(false);
+        return;
+      }
+      const data = (await res.json()) as {
+        unchanged?: boolean;
+        snapshot?: RoomSnapshot;
+      };
+      setConnected(true);
+      if (data.snapshot) {
+        applySnapshot(data.snapshot);
+      }
+    },
+    [applySnapshot, clearSessionState]
+  );
+
+  // Sync strategy:
+  // - "redis" (serverless multi-instance): smart version-checked HTTP polling + exact phaseEndsAt wakeup.
+  // - "memory" (local/single-server): instant EventSource SSE push with polling fallback.
+  const storageMode = snapshot?.storageMode ?? null;
+
   useEffect(() => {
     if (!session) return;
 
-    const url = `/api/rooms/${encodeURIComponent(session.roomId)}/events?playerId=${encodeURIComponent(session.playerId)}&token=${encodeURIComponent(session.token)}`;
-    const es = new EventSource(url);
+    // Fetch immediately on mount/session restore if we don't have a snapshot yet
+    let cancelled = false;
+    if (!snapshotRef.current) {
+      void fetchSnapshot(session, true).catch(() => {
+        if (!cancelled) setConnected(false);
+      });
+    }
 
-    es.onopen = () => {
-      setConnected(true);
-      setError(null);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void fetchSnapshot(session, false).catch(() => {});
+      }
     };
+    document.addEventListener("visibilitychange", onVisibility);
 
-    es.onmessage = (event) => {
-      try {
-        const next = JSON.parse(event.data) as RoomSnapshot;
-        setSnapshot(next);
+    // Use SSE only when explicitly running on single-server in-memory storage
+    if (storageMode === "memory") {
+      const url = `/api/rooms/${encodeURIComponent(session.roomId)}/events?playerId=${encodeURIComponent(session.playerId)}&token=${encodeURIComponent(session.token)}`;
+      const es = new EventSource(url);
+
+      es.onopen = () => {
+        if (cancelled) return;
         setConnected(true);
-      } catch {
-        // Ignore malformed frame
+        setError(null);
+      };
+
+      es.onmessage = (event) => {
+        if (cancelled) return;
+        try {
+          const next = JSON.parse(event.data) as RoomSnapshot;
+          applySnapshot(next);
+        } catch {
+          // Ignore malformed frame
+        }
+      };
+
+      es.addEventListener("room_error", (event) => {
+        if (cancelled) return;
+        try {
+          const payload = JSON.parse((event as MessageEvent).data) as {
+            error?: string;
+            status?: number;
+          };
+          if (payload.status === 401 || payload.status === 404) {
+            clearSessionState(payload.error ?? "Room closed or unavailable.");
+          } else {
+            setError(payload.error ?? "Room unavailable.");
+          }
+        } catch {
+          setError("Room closed or unavailable.");
+        }
+        es.close();
+      });
+
+      es.onerror = () => {
+        if (!cancelled) setConnected(false);
+      };
+
+      return () => {
+        cancelled = true;
+        document.removeEventListener("visibilitychange", onVisibility);
+        es.close();
+      };
+    }
+
+    // Serverless / Redis mode: lightweight version-checked polling
+    let timer: number | null = null;
+    const scheduleNext = () => {
+      if (cancelled) return;
+      const cur = snapshotRef.current;
+      const phase = cur?.gameState?.phase;
+      const phaseEndsAt = cur?.phaseEndsAt ?? null;
+      const isLobby = !cur || cur.status === "lobby";
+      const isFinished = cur?.status === "finished";
+
+      let delay = isFinished ? 4000 : isLobby ? 1400 : 850;
+      if (phaseEndsAt && (phase === "dealing" || phase === "countdown" || phase === "collecting")) {
+        delay = Math.max(80, Math.min(delay, phaseEndsAt - Date.now() + 40));
       }
+
+      timer = window.setTimeout(async () => {
+        if (cancelled) return;
+        try {
+          await fetchSnapshot(session, false);
+        } catch {
+          if (!cancelled) setConnected(false);
+        }
+        scheduleNext();
+      }, delay);
     };
 
-    es.addEventListener("room_error", (event) => {
-      try {
-        const payload = JSON.parse((event as MessageEvent).data) as { error?: string };
-        setError(payload.error ?? "Room closed or unavailable.");
-      } catch {
-        setError("Room closed or unavailable.");
-      }
-      saveSession(null);
-      setSession(null);
-      setSnapshot(null);
-      setConnected(false);
-      es.close();
-    });
-
-    es.onerror = () => {
-      setConnected(false);
-    };
+    scheduleNext();
 
     return () => {
-      es.close();
-      setConnected(false);
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (timer !== null) window.clearTimeout(timer);
     };
-  }, [session]);
+  }, [session, storageMode, applySnapshot, clearSessionState, fetchSnapshot]);
 
   // Client-side smooth countdown ticks synchronized to server countdownEndsAt
   useEffect(() => {
@@ -171,69 +289,78 @@ export function useOnlineRoom() {
     }
   }, [snapshot?.gameState, session]);
 
-  const createRoom = useCallback(async (name: string) => {
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await fetch("/api/rooms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? "Failed to create room.");
+  const createRoom = useCallback(
+    async (name: string) => {
+      setError(null);
+      setConfigWarning(null);
+      setLoading(true);
+      try {
+        const res = await fetch("/api/rooms", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error ?? "Failed to create room.");
+          return false;
+        }
+        sound.click();
+        saveSession(data.session);
+        setSession(data.session);
+        applySnapshot(data.snapshot);
+        setConfigWarning(data.warning ?? null);
+        return true;
+      } catch {
+        setError("Network error while creating room.");
         return false;
+      } finally {
+        setLoading(false);
       }
-      sound.click();
-      saveSession(data.session);
-      setSession(data.session);
-      setSnapshot(data.snapshot);
-      return true;
-    } catch {
-      setError("Network error while creating room.");
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    [applySnapshot]
+  );
 
-  const joinRoom = useCallback(async (roomId: string, name: string) => {
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/rooms/${encodeURIComponent(roomId.trim().toUpperCase())}/join`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error ?? "Failed to join room.");
+  const joinRoom = useCallback(
+    async (roomId: string, name: string) => {
+      setError(null);
+      setConfigWarning(null);
+      setLoading(true);
+      try {
+        const res = await fetch(
+          `/api/rooms/${encodeURIComponent(roomId.trim().toUpperCase())}/join`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name }),
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error ?? "Failed to join room.");
+          return false;
+        }
+        sound.click();
+        saveSession(data.session);
+        setSession(data.session);
+        applySnapshot(data.snapshot);
+        return true;
+      } catch {
+        setError("Network error while joining room.");
         return false;
+      } finally {
+        setLoading(false);
       }
-      sound.click();
-      saveSession(data.session);
-      setSession(data.session);
-      setSnapshot(data.snapshot);
-      return true;
-    } catch {
-      setError("Network error while joining room.");
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    [applySnapshot]
+  );
 
   const leaveRoom = useCallback(async () => {
     const current = session;
-    saveSession(null);
-    setSession(null);
-    setSnapshot(null);
-    setError(null);
-    setCountdownValue(null);
     lastAnnouncedRoundRef.current = null;
     lastPhaseRef.current = null;
+    clearSessionState();
+    setError(null);
 
     if (current) {
       await fetch(`/api/rooms/${encodeURIComponent(current.roomId)}/leave`, {
@@ -242,7 +369,7 @@ export function useOnlineRoom() {
         body: JSON.stringify({ playerId: current.playerId, token: current.token }),
       }).catch(() => {});
     }
-  }, [session]);
+  }, [session, clearSessionState]);
 
   const startGame = useCallback(async () => {
     if (!session) return false;
@@ -260,7 +387,7 @@ export function useOnlineRoom() {
         return false;
       }
       lastAnnouncedRoundRef.current = null;
-      setSnapshot(data.snapshot);
+      applySnapshot(data.snapshot);
       return true;
     } catch {
       setError("Network error while starting match.");
@@ -268,7 +395,7 @@ export function useOnlineRoom() {
     } finally {
       setLoading(false);
     }
-  }, [session]);
+  }, [session, applySnapshot]);
 
   const sendAction = useCallback(
     async (payload: RoomActionPayload) => {
@@ -285,7 +412,7 @@ export function useOnlineRoom() {
         });
         if (res.ok) {
           const data = await res.json();
-          setSnapshot(data.snapshot);
+          applySnapshot(data.snapshot);
         } else {
           const data = await res.json().catch(() => ({}));
           if (data.error) setError(data.error);
@@ -294,7 +421,7 @@ export function useOnlineRoom() {
         setError("Connection lost. Reconnecting...");
       }
     },
-    [session]
+    [session, applySnapshot]
   );
 
   const flip = useCallback(() => void sendAction({ action: "flip" }), [sendAction]);
@@ -317,6 +444,7 @@ export function useOnlineRoom() {
     session,
     snapshot,
     error,
+    configWarning,
     setError,
     loading,
     connected: Boolean(session && connected),

@@ -161,6 +161,7 @@ export default function HomePage() {
                 session={online.session}
                 snapshot={online.snapshot}
                 error={online.error}
+                configWarning={online.configWarning}
                 loading={online.loading}
                 connected={online.connected}
                 isAdmin={online.isAdmin}

@@ -11,8 +11,10 @@ interface CartoonBackgroundProps {
 
 /**
  * Full-bleed responsive theme backgrounds:
- * - Portrait mobile (< md when not in landscape battle): /mobileblack-clean.png & /mobilelight-clean.png
- * - Landscape battle & Tablet/Desktop (>= md): /black-clean.png & /light-clean.png
+ * - Orientation-matched so the ornate border frame never gets cropped in fullscreen
+ *   on any mobile, tablet, laptop, or monitor aspect ratio.
+ * - Portrait viewports (when not in forced-landscape battle): /mobileblack-clean.png & /mobilelight-clean.png
+ * - Landscape viewports & active Battle mode: /black-clean.png & /light-clean.png
  */
 export function CartoonBackground({
   theme = "classic",
@@ -24,41 +26,41 @@ export function CartoonBackground({
 
   return (
     <div
-      className={`fixed inset-0 z-0 overflow-hidden pointer-events-none transition-colors duration-300 ${
-        isDark ? "bg-[#0a0a0a]" : "bg-[#dbeafe]"
+      className={`absolute inset-0 z-0 overflow-hidden pointer-events-none transition-colors duration-300 ${
+        isDark ? "bg-[#090b17]" : "bg-[#e5d2ad]"
       }`}
       aria-hidden="true"
     >
-      {/* Portrait mobile background (Home, Setup, Game Over on < 768px) */}
+      {/* Portrait background (mobile & tablet portrait on Home, Setup, Lobby, Game Over) */}
       {!forceLandscape && (
         <Image
-          key={`mobile-${mobileSrc}`}
+          key={`portrait-${mobileSrc}`}
           src={mobileSrc}
-          alt={isDark ? "Dark mobile background" : "Light mobile background"}
+          alt={isDark ? "Dark portrait background" : "Light portrait background"}
           fill
           priority
           sizes="100vw"
-          className="md:hidden object-cover object-center select-none"
+          className="hidden portrait:block object-fill select-none"
           draggable={false}
         />
       )}
 
-      {/* Landscape battle / Tablet / Laptop / Large Monitor background */}
+      {/* Landscape background (Battle mode, landscape mobile/tablet, Laptop, Desktop, Ultrawide) */}
       <Image
-        key={`desktop-${desktopSrc}`}
+        key={`landscape-${desktopSrc}`}
         src={desktopSrc}
         alt={isDark ? "Dark theme background" : "Light theme background"}
         fill
         priority
         sizes="100vw"
-        className={`${forceLandscape ? "block" : "hidden md:block"} object-cover object-center select-none`}
+        className={`${forceLandscape ? "block" : "hidden landscape:block"} object-fill select-none`}
         draggable={false}
       />
 
       {/* Subtle scrim so title, cards, and UI controls stay crisp */}
       <div
         className={`absolute inset-0 ${
-          isDark ? "bg-black/20" : "bg-white/10"
+          isDark ? "bg-black/15" : "bg-white/10"
         }`}
       />
     </div>

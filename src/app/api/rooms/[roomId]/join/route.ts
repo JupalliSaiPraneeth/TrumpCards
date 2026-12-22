@@ -8,8 +8,8 @@ export async function POST(
   try {
     const { roomId } = await context.params;
     const body = (await req.json().catch(() => ({}))) as { name?: string };
-    const result = joinRoom(roomId, typeof body.name === "string" ? body.name : "");
-    return NextResponse.json(result);
+    const result = await joinRoom(roomId, typeof body.name === "string" ? body.name : "");
+    return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     if (err instanceof RoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

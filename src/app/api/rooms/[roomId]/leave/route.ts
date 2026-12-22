@@ -11,8 +11,8 @@ export async function POST(
       playerId?: string;
       token?: string;
     };
-    const result = leaveRoom(roomId, body.playerId ?? "", body.token ?? "");
-    return NextResponse.json(result);
+    const result = await leaveRoom(roomId, body.playerId ?? "", body.token ?? "");
+    return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     if (err instanceof RoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

@@ -17,13 +17,13 @@ export async function POST(
       return NextResponse.json({ error: "Missing action." }, { status: 400 });
     }
 
-    const snapshot = performRoomAction(
+    const snapshot = await performRoomAction(
       roomId,
       body.playerId ?? "",
       body.token ?? "",
       body
     );
-    return NextResponse.json({ snapshot });
+    return NextResponse.json({ snapshot }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     if (err instanceof RoomError) {
       return NextResponse.json({ error: err.message }, { status: err.status });

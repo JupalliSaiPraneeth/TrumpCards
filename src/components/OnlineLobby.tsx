@@ -11,6 +11,7 @@ interface OnlineLobbyProps {
   session: RoomSession | null;
   snapshot: RoomSnapshot | null;
   error: string | null;
+  configWarning?: string | null;
   loading: boolean;
   connected: boolean;
   isAdmin: boolean;
@@ -27,6 +28,7 @@ export function OnlineLobby({
   session,
   snapshot,
   error,
+  configWarning,
   loading,
   connected,
   isAdmin,
@@ -263,6 +265,12 @@ export function OnlineLobby({
               })}
             </div>
           </div>
+
+          {configWarning && (
+            <div className="mb-3 px-3 py-2 border border-[#f59e0b]/60 bg-[#f59e0b]/12 text-[11px] font-semibold leading-snug text-[#f59e0b] rounded-none">
+              {configWarning}
+            </div>
+          )}
 
           {error && (
             <p className="text-xs font-bold text-[#ef4444] mb-3">{error}</p>

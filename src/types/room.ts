@@ -1,6 +1,7 @@
 import type { AttributeKey, GameState } from "@/types/game";
 
 export type RoomStatus = "lobby" | "playing" | "finished";
+export type RoomStorageMode = "redis" | "memory";
 
 export interface RoomMember {
   id: string;
@@ -25,6 +26,8 @@ export interface RoomSnapshot {
   members: RoomMember[];
   gameState: GameState | null;
   countdownEndsAt: number | null;
+  phaseEndsAt: number | null;
+  storageMode: RoomStorageMode;
   version: number;
 }
 
