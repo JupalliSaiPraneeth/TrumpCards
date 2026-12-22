@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Cinzel, Fredoka, Nunito, Orbitron } from "next/font/google";
 
 const orbitron = Orbitron({
@@ -26,11 +26,28 @@ const nunito = Nunito({
   weight: ["500", "600", "700", "800", "900"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  themeColor: "#091529",
+};
+
 export const metadata: Metadata = {
   title: "Doraemon – Ultimate Character Card Battle",
   description:
     "Play a comic-style multiplayer character card battle game inspired by Doraemon! Challenge AI or 2–6 players locally.",
   manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Card Battle",
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import Image from "next/image";
-import { CHARACTER_IMAGE_FRAME_MAP, CHARACTER_IMAGE_MAP } from "@/data/characters";
+import {
+  CHARACTER_IMAGE_FRAME_MAP,
+  CHARACTER_IMAGE_MAP,
+  optimizeCloudinaryUrl,
+} from "@/data/characters";
 import type { CharacterId } from "@/types/game";
 
 interface CharacterArtProps {
@@ -77,14 +81,14 @@ function InnerBurst({ color = "rgba(255,255,255,0.3)" }: { color?: string }) {
 }
 
 /** Displays the character's official Cloudinary artwork when available, falling back to bespoke cel-shaded SVG. */
-export function CharacterArt({
+export const CharacterArt = memo(function CharacterArt({
   characterId,
   imageUrl,
   className = "w-full h-full",
   alt,
 }: CharacterArtProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const src = imageUrl ?? CHARACTER_IMAGE_MAP[characterId];
+  const src = optimizeCloudinaryUrl(imageUrl) ?? CHARACTER_IMAGE_MAP[characterId];
   const frame = CHARACTER_IMAGE_FRAME_MAP[characterId];
   const position = frame?.position ?? "50% 18%";
   const scale = frame?.scale ?? 1;
@@ -97,10 +101,13 @@ export function CharacterArt({
         style={frame?.bg ? { backgroundColor: frame.bg } : undefined}
       >
         <Image
+          key={src}
           src={src}
           alt={alt ?? `${characterId} illustration`}
           fill
           unoptimized
+          loading="eager"
+          decoding="sync"
           sizes="(max-width: 640px) 180px, 280px"
           className={fit === "contain" ? "object-contain" : "object-cover"}
           style={{
@@ -116,6 +123,7 @@ export function CharacterArt({
 
   return (
     <svg
+      key={characterId}
       viewBox="0 0 120 120"
       className={className}
       role="img"
@@ -125,7 +133,7 @@ export function CharacterArt({
       {renderPortrait(characterId)}
     </svg>
   );
-}
+});
 
 function renderPortrait(id: CharacterId) {
   switch (id) {

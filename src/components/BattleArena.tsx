@@ -20,6 +20,8 @@ interface BattleArenaProps {
   state: GameState;
   countdownValue: number | null;
   muted?: boolean;
+  localPlayerId?: string;
+  canAdvanceOnline?: boolean;
   onFinishDealing: () => void;
   onReadyToPeek: () => void;
   onSelectCategory: (key: AttributeKey) => void;
@@ -31,13 +33,14 @@ interface BattleArenaProps {
  * - Every player stays permanently locked in their exact seat position from Round 1 to Game Over.
  * - Card sizes automatically shrink as player count grows so every seat, category bar,
  *   and Next Round button fit cleanly without overlap or scrolling on any screen.
- * - Active human player taps their face-down stack to 3D-flip in place, chooses a category,
- *   countdown runs, and all opponent cards smoothly 3D-flip face-up in their exact seats.
+ * - Supports both local play and server-authoritative online rooms (via localPlayerId).
  */
 export function BattleArena({
   state,
   countdownValue,
   muted = false,
+  localPlayerId,
+  canAdvanceOnline = true,
   onFinishDealing,
   onReadyToPeek,
   onSelectCategory,
@@ -113,6 +116,12 @@ export function BattleArena({
   }, [activeVideoKey]);
 
   const finishedRef = useRef(false);
+  useEffect(() => {
+    if (state.phase === "dealing") {
+      finishedRef.current = false;
+    }
+  }, [state.phase]);
+
   const handleShuffleComplete = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
@@ -432,19 +441,18 @@ export function BattleArena({
                 const remainingCount = p.deck.length + (played ? 1 : 0);
                 const isOutSeat = !slotCard;
 
-                // In-place reveal rules:
-                // - turn_intro / ai_thinking: ALL face-down
-                // - choosing / countdown: ACTIVE player face-up, ALL opponents face-down
-                // - reveal / collecting: ALL participating cards face-up
+                // In online mode, only the local viewer sees their own card before reveal.
+                const isLocalControl = !localPlayerId || activePlayer.id === localPlayerId;
                 const isFaceUp =
                   (isRevealPhase && Boolean(played)) ||
-                  ((state.phase === "choosing" || isCountdownPhase) && isTurn);
+                  ((state.phase === "choosing" || isCountdownPhase) && isTurn && isLocalControl);
 
                 const canTap =
                   !isOutSeat &&
                   isTurn &&
                   state.phase === "turn_intro" &&
-                  !p.isAI;
+                  !p.isAI &&
+                  (!localPlayerId || p.id === localPlayerId);
 
                 const isWinner =
                   isRevealPhase && state.lastResult?.winnerId === p.id;
@@ -686,7 +694,9 @@ export function BattleArena({
                         : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
                     }`}
                   >
-                    {activePlayer.name}&apos;s turn — tap your cards to reveal
+                    {!localPlayerId || activePlayer.id === localPlayerId
+                      ? `${activePlayer.name}'s turn — tap your cards to reveal`
+                      : `Waiting for ${activePlayer.name} to flip...`}
                   </motion.div>
                 )}
 
@@ -728,20 +738,36 @@ export function BattleArena({
                 )}
 
                 {state.phase === "choosing" && topCard && (
-                  <motion.div
-                    key={`tray-choose-${state.round}`}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 6 }}
-                    transition={{ duration: 0.22 }}
-                    className="w-full"
-                  >
-                    <CategorySelector
-                      card={topCard}
-                      layout="bar"
-                      onSelect={onSelectCategory}
-                    />
-                  </motion.div>
+                  !localPlayerId || activePlayer.id === localPlayerId ? (
+                    <motion.div
+                      key={`tray-choose-${state.round}`}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 6 }}
+                      transition={{ duration: 0.22 }}
+                      className="w-full"
+                    >
+                      <CategorySelector
+                        card={topCard}
+                        layout="bar"
+                        onSelect={onSelectCategory}
+                      />
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key={`tray-wait-choose-${state.round}`}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] text-center ${
+                        isDark
+                          ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
+                          : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
+                      }`}
+                    >
+                      {activePlayer.name} is selecting a category...
+                    </motion.div>
+                  )
                 )}
 
                 {isCountdownPhase && selectedMeta && (
@@ -774,6 +800,7 @@ export function BattleArena({
                       onNext={onNextRound}
                       isFinalRound={isFinalRound}
                       onlyAIRemaining={onlyAIRemaining}
+                      canNext={!localPlayerId || canAdvanceOnline}
                     />
                   </motion.div>
                 )}

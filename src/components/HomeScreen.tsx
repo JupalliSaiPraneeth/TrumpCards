@@ -9,6 +9,7 @@ import { useSiteTheme } from "@/hooks/useSiteTheme";
 
 interface HomeScreenProps {
   onPlay: () => void;
+  onOnline: () => void;
   onHowToPlay: () => void;
   shuffleRef?: React.RefObject<ShuffleDeckHandle | null>;
   onShuffleSound?: () => void;
@@ -64,6 +65,7 @@ const GHOST_CARDS = [
 
 export function HomeScreen({
   onPlay,
+  onOnline,
   onHowToPlay,
   shuffleRef: externalRef,
   onShuffleSound,
@@ -440,10 +442,14 @@ export function HomeScreen({
         </div>
       </div>
 
-      {/* Four Ornate Double-Gold Framed Buttons (2x2 on portrait mobile, single row on tablet+) */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2 sm:gap-3 lg:gap-4 mb-2.5 sm:mb-4 w-full max-w-[320px] sm:max-w-none shrink-0">
-        <button onClick={onPlay} className={`${royalBtnClass} landscape-home-btn sm:px-7 lg:px-9`}>
+      {/* Ornate Double-Gold Framed Buttons (compact grid on portrait mobile, single row on tablet+) */}
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2 sm:gap-3 lg:gap-4 mb-2.5 sm:mb-4 w-full max-w-[332px] sm:max-w-none shrink-0">
+        <button onClick={onPlay} className={`${royalBtnClass} landscape-home-btn sm:px-6 lg:px-8`}>
           Play Game
+        </button>
+
+        <button onClick={onOnline} className={`${royalBtnClass} landscape-home-btn sm:px-6 lg:px-8`}>
+          Online Room
         </button>
 
         <button onClick={handleShuffle} className={`${royalBtnClass} landscape-home-btn`}>
@@ -457,7 +463,10 @@ export function HomeScreen({
           View Deck
         </button>
 
-        <button onClick={onHowToPlay} className={`${royalBtnClass} landscape-home-btn`}>
+        <button
+          onClick={onHowToPlay}
+          className={`${royalBtnClass} landscape-home-btn col-span-2 sm:col-span-1`}
+        >
           Rules
         </button>
       </div>

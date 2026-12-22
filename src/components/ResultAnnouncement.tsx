@@ -12,6 +12,7 @@ interface ResultAnnouncementProps {
   onNext: () => void;
   isFinalRound: boolean;
   onlyAIRemaining?: boolean;
+  canNext?: boolean;
 }
 
 export function ResultAnnouncement({
@@ -20,6 +21,7 @@ export function ResultAnnouncement({
   onNext,
   isFinalRound,
   onlyAIRemaining = false,
+  canNext = true,
 }: ResultAnnouncementProps) {
   const isDark = useSiteTheme() === "mono";
   const winner = result.winnerId
@@ -92,24 +94,36 @@ export function ResultAnnouncement({
           )}
         </div>
 
-        <button
-          onClick={onNext}
-          style={
-            isDark
-              ? { backgroundColor: "#ffffff", color: "#0f172a" }
-              : { backgroundColor: "#0f172a", color: "#ffffff" }
-          }
-          className="shrink-0 px-3 sm:px-5 py-2 sm:py-2.5 text-[10px] sm:text-xs font-extrabold uppercase tracking-widest rounded-none flex items-center justify-center gap-1 sm:gap-1.5 hover:opacity-92 transition cursor-pointer"
-        >
-          <span>
-            {onlyAIRemaining
-              ? "AI Winner"
-              : isFinalRound
-              ? "Standings"
-              : "Next"}
+        {canNext ? (
+          <button
+            onClick={onNext}
+            style={
+              isDark
+                ? { backgroundColor: "#ffffff", color: "#0f172a" }
+                : { backgroundColor: "#0f172a", color: "#ffffff" }
+            }
+            className="shrink-0 px-3 sm:px-5 py-2 sm:py-2.5 text-[10px] sm:text-xs font-extrabold uppercase tracking-widest rounded-none flex items-center justify-center gap-1 sm:gap-1.5 hover:opacity-92 transition cursor-pointer"
+          >
+            <span>
+              {onlyAIRemaining
+                ? "AI Winner"
+                : isFinalRound
+                ? "Standings"
+                : "Next"}
+            </span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        ) : (
+          <span
+            className={`shrink-0 px-3 py-1.5 border text-[10px] font-bold uppercase tracking-wider rounded-none whitespace-nowrap ${
+              isDark
+                ? "border-[#d4af5e]/45 text-[#f0cf7b]"
+                : "border-[#9c7426]/45 text-[#8a6113]"
+            }`}
+          >
+            Waiting...
           </span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+        )}
       </div>
     </motion.div>
   );

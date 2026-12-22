@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import {
@@ -52,7 +53,7 @@ interface CharacterCardProps {
 }
 
 /** Sharp-cornered (rounded-none) collectible card with /mobileblack.png in dark mode. */
-export function CharacterCard({
+export const CharacterCard = memo(function CharacterCard({
   card,
   faceDown = false,
   size = "md",
@@ -184,6 +185,7 @@ export function CharacterCard({
               className={`relative w-full ${customArtHeight ? "" : artHeightClass} border rounded-none overflow-hidden`}
             >
               <CharacterArt
+                key={card.id}
                 characterId={card.id}
                 imageUrl={card.imageUrl}
                 alt={card.name}
@@ -407,4 +409,4 @@ export function CharacterCard({
       </motion.div>
     </div>
   );
-}
+});

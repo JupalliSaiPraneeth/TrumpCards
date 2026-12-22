@@ -717,14 +717,31 @@ export const CHARACTER_CARDS: CharacterCard[] = [
   },
 ];
 
+/**
+ * Optimizes Cloudinary character image URLs to ~25 KB crisp WebP/AVIF (down from ~7 MB raw PNGs)
+ * for instant card flips and zero image-to-name mismatch lag.
+ */
+export function optimizeCloudinaryUrl(url?: string): string | undefined {
+  if (!url) return undefined;
+  if (url.includes("res.cloudinary.com") && url.includes("/image/upload/") && !url.includes("/f_auto")) {
+    return url.replace("/image/upload/", "/image/upload/f_auto,q_auto,w_480,c_limit/");
+  }
+  return url;
+}
+
 export const CHARACTER_IMAGE_MAP: Partial<Record<string, string>> = CHARACTER_CARDS.reduce(
   (acc, card) => {
-    if (card.imageUrl) {
-      acc[card.id] = card.imageUrl;
+    const optimized = optimizeCloudinaryUrl(card.imageUrl);
+    if (optimized) {
+      acc[card.id] = optimized;
     }
     return acc;
   },
   {} as Partial<Record<string, string>>
+);
+
+export const ALL_CARD_IMAGE_URLS: string[] = Object.values(CHARACTER_IMAGE_MAP).filter(
+  (u): u is string => Boolean(u)
 );
 
 export const CHARACTER_IMAGE_FRAME_MAP: Partial<

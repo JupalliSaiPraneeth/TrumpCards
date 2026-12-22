@@ -45,6 +45,16 @@ export function useGameState() {
   const [countdownValue, setCountdownValue] = useState<number | null>(null);
   const lastConfigsRef = useRef<PlayerConfig[]>([]);
   const lastAnnouncedRoundRef = useRef<number | null>(null);
+  const nextRoundTimerRef = useRef<number | null>(null);
+
+  const clearNextRoundTimer = useCallback(() => {
+    if (nextRoundTimerRef.current !== null) {
+      window.clearTimeout(nextRoundTimerRef.current);
+      nextRoundTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearNextRoundTimer, [clearNextRoundTimer]);
 
   // Hydrate persisted user preferences asynchronously on mount
   useEffect(() => {
@@ -83,17 +93,19 @@ export function useGameState() {
 
   const goHome = useCallback(() => {
     sound.click();
+    clearNextRoundTimer();
     lastAnnouncedRoundRef.current = null;
     setCountdownValue(null);
     setState(createInitialHomeState());
-  }, []);
+  }, [clearNextRoundTimer]);
 
   const openSetup = useCallback(() => {
     sound.click();
+    clearNextRoundTimer();
     lastAnnouncedRoundRef.current = null;
     setCountdownValue(null);
     setState((prev) => ({ ...prev, screen: "setup" }));
-  }, []);
+  }, [clearNextRoundTimer]);
 
   const startMatch = useCallback(
     (
@@ -103,6 +115,7 @@ export function useGameState() {
       playerCount: number,
       aiCount: number
     ) => {
+      clearNextRoundTimer();
       lastConfigsRef.current = configs;
       lastAnnouncedRoundRef.current = null;
       updateSettings({
@@ -114,18 +127,19 @@ export function useGameState() {
       setCountdownValue(null);
       setState(createMatchState(configs, mode, aiDifficulty));
     },
-    [updateSettings]
+    [clearNextRoundTimer, updateSettings]
   );
 
   const restartMatch = useCallback(() => {
     if (lastConfigsRef.current.length === 0) return;
+    clearNextRoundTimer();
     lastAnnouncedRoundRef.current = null;
     sound.shuffle();
     setCountdownValue(null);
     setState((prev) =>
       createMatchState(lastConfigsRef.current, prev.mode, prev.aiDifficulty)
     );
-  }, []);
+  }, [clearNextRoundTimer]);
 
   const finishDealing = useCallback(() => {
     sound.flip();
@@ -156,7 +170,7 @@ export function useGameState() {
     const timer = window.setTimeout(() => {
       const choice = selectAICategory(active.deck[0], state.aiDifficulty);
       selectCategory(choice);
-    }, 1150);
+    }, 650);
 
     return () => window.clearTimeout(timer);
   }, [
@@ -180,23 +194,23 @@ export function useGameState() {
     const t2 = window.setTimeout(() => {
       setCountdownValue(2);
       sound.countdownTick(2);
-    }, 520);
+    }, 340);
 
     const t1 = window.setTimeout(() => {
       setCountdownValue(1);
       sound.countdownTick(1);
-    }, 1040);
+    }, 680);
 
     const t0 = window.setTimeout(() => {
       setCountdownValue(0);
       sound.countdownTick(0);
       sound.flip();
-    }, 1560);
+    }, 1020);
 
     const tReveal = window.setTimeout(() => {
       setCountdownValue(null);
       setState((prev) => (prev.phase === "countdown" ? evaluateRound(prev) : prev));
-    }, 1960);
+    }, 1280);
 
     return () => {
       window.clearTimeout(t3);
@@ -232,18 +246,20 @@ export function useGameState() {
   }, [state.phase, state.lastResult, state.players, state.mode]);
 
   const nextRound = useCallback(() => {
+    if (nextRoundTimerRef.current !== null) return;
     sound.collectCards();
     setState((prev) => {
       if (prev.phase !== "reveal") return prev;
       return { ...prev, phase: "collecting" };
     });
 
-    window.setTimeout(() => {
+    nextRoundTimerRef.current = window.setTimeout(() => {
+      nextRoundTimerRef.current = null;
       setState((prev) => {
         if (prev.phase !== "collecting") return prev;
         return advanceAfterReveal(prev);
       });
-    }, 460);
+    }, 220);
   }, []);
 
   // Victory sound when entering game over screen
