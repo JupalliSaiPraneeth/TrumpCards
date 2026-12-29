@@ -344,6 +344,204 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
 
   if (!open) return null;
 
+  const cloudShowcaseBody = preview ? (
+    <>
+      {/* Puffy Floating Cloud Portrait Frame */}
+      <div className="preview-cloud-float relative w-full aspect-[16/10] sm:aspect-[16/11] -mb-5 z-10 overflow-visible">
+        {/* Hidden responsive SVG clipPath definition */}
+        <svg width="0" height="0" className="absolute" aria-hidden="true">
+          <defs>
+            <clipPath id="doraemon-cloud-clip" clipPathUnits="objectBoundingBox">
+              <path d={CLOUD_CLIP_PATH} />
+            </clipPath>
+          </defs>
+        </svg>
+
+        {/* Decorative side mini cloud puffs */}
+        <span
+          className={`preview-puff preview-puff-left absolute -left-2 bottom-9 w-9 h-7 rounded-full border-2 ${
+            isDark
+              ? "bg-[#0d1f3d]/95 border-[#f0cf7b]/80 shadow-[0_6px_16px_rgba(240,207,123,0.28)]"
+              : "bg-white border-[#bae6fd] shadow-[0_6px_14px_rgba(14,165,233,0.2)]"
+          }`}
+        />
+        <span
+          className={`preview-puff preview-puff-right absolute -right-2 top-12 w-8 h-6 rounded-full border-2 ${
+            isDark
+              ? "bg-[#0d1f3d]/95 border-[#f0cf7b]/80 shadow-[0_6px_16px_rgba(240,207,123,0.28)]"
+              : "bg-white border-[#bae6fd] shadow-[0_6px_14px_rgba(14,165,233,0.2)]"
+          }`}
+        />
+
+        {/* Main Cloud Rim Glow + Clipped Artwork */}
+        <div
+          className={`preview-cloud-stage relative w-full h-full ${
+            isDark
+              ? "drop-shadow-[0_14px_30px_rgba(0,0,0,0.75)]"
+              : "drop-shadow-[0_16px_28px_rgba(14,165,233,0.28)]"
+          }`}
+        >
+          {/* Soft outer cloud outline layer */}
+          <svg
+            viewBox="0 0 1 1"
+            preserveAspectRatio="none"
+            className="absolute inset-0 w-full h-full scale-[1.03]"
+            aria-hidden="true"
+          >
+            <path
+              d={CLOUD_CLIP_PATH}
+              fill={isDark ? "#f0cf7b" : "#ffffff"}
+              stroke={isDark ? "#fde68a" : "#7dd3fc"}
+              strokeWidth="0.018"
+            />
+          </svg>
+
+          {/* Clipped high-res portrait */}
+          <div
+            style={{
+              clipPath: "url(#doraemon-cloud-clip)",
+              background: preview.card.artBg,
+            }}
+            className="relative w-full h-full overflow-hidden"
+          >
+            <div className="preview-art-zoom w-full h-full will-change-transform">
+              <CharacterArt
+                characterId={preview.card.id}
+                imageUrl={preview.card.imageUrl}
+                alt={preview.card.name}
+                className="w-full h-full"
+              />
+            </div>
+
+            {/* Dreamy soft bottom vignette */}
+            <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+
+            {/* Diagonal shimmering sunbeam sweep */}
+            <div
+              className="preview-sheen absolute inset-y-0 -left-1/3 w-1/2 -skew-x-12 pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,250,210,0.58) 50%, rgba(255,255,255,0) 100%)",
+              }}
+            />
+          </div>
+
+          {/* Dreamy Floating Character Name Pill */}
+          <div className="preview-title absolute inset-x-0 bottom-2 flex justify-center px-6">
+            <h3
+              style={{ fontFamily: "var(--font-cinzel), Georgia, serif" }}
+              className={`px-4 py-1 rounded-full border-2 text-sm font-black tracking-wide truncate max-w-full shadow-lg ${
+                isDark
+                  ? "bg-[#091529]/95 border-[#f0cf7b] text-[#fff7dc]"
+                  : "bg-white/95 border-[#7dd3fc] text-[#0c4a6e]"
+              }`}
+            >
+              {preview.card.name}
+            </h3>
+          </div>
+        </div>
+
+        {/* Twinkling 4-point sparkles dancing around the cloud */}
+        {SPARKLE_SPOTS.map((sp, i) => (
+          <svg
+            key={i}
+            viewBox="0 0 24 24"
+            style={{
+              top: sp.top,
+              left: sp.left,
+              width: `${sp.size}px`,
+              height: `${sp.size}px`,
+            }}
+            className="preview-sparkle absolute drop-shadow-[0_0_6px_rgba(253,224,71,0.85)]"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 0 L14.8 9.2 L24 12 L14.8 14.8 L12 24 L9.2 14.8 L0 12 L9.2 9.2 Z"
+              fill={sp.color}
+            />
+          </svg>
+        ))}
+      </div>
+
+      {/* Fluffy Pill-Shaped Stats Card tucked neatly under the cloud */}
+      <div
+        className={`w-[92%] rounded-[28px] border-2 px-4 pt-6 pb-3.5 flex flex-col gap-2 backdrop-blur-md ${
+          isDark
+            ? "bg-[#081224]/95 border-[#e6be58]/85 shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
+            : "bg-white/96 border-[#7dd3fc] shadow-[0_20px_50px_rgba(14,165,233,0.25)]"
+        }`}
+      >
+        <p
+          className={`preview-title text-[11px] font-semibold text-center leading-snug truncate ${
+            isDark ? "text-[#f0e2bd]" : "text-[#0369a1]"
+          }`}
+        >
+          {preview.card.tagline}
+        </p>
+
+        <div className="flex flex-col gap-2">
+          {ATTRIBUTE_LIST.map((attr) => {
+            const rawVal = preview.card.attributes[attr.key];
+            const pct = normalizeAttributeValue(attr.key, rawVal);
+
+            return (
+              <div
+                key={attr.key}
+                className="preview-stat-row flex items-center gap-2.5"
+              >
+                <span
+                  className={`w-[82px] shrink-0 text-[10px] font-extrabold uppercase tracking-[0.06em] ${
+                    isDark ? "text-[#e2e8f0]" : "text-[#334155]"
+                  }`}
+                >
+                  {attr.label}
+                </span>
+
+                <div
+                  className={`relative flex-1 h-[2px] rounded-full ${
+                    isDark ? "bg-white/14" : "bg-[#cbd5e1]/80"
+                  }`}
+                >
+                  <div
+                    className="preview-stat-bar h-full rounded-full"
+                    style={{
+                      width: `${pct}%`,
+                      background: isDark
+                        ? "linear-gradient(90deg, #f59e0b 0%, #fde047 55%, #38bdf8 100%)"
+                        : "linear-gradient(90deg, #0ea5e9 0%, #38bdf8 55%, #f59e0b 100%)",
+                      boxShadow: isDark
+                        ? "0 0 6px rgba(56,189,248,0.45)"
+                        : "0 0 5px rgba(14,165,233,0.35)",
+                    }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="preview-stat-dot pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full"
+                    style={{
+                      left: `${pct}%`,
+                      backgroundColor: isDark ? "#7dd3fc" : "#0284c7",
+                      boxShadow: isDark
+                        ? "0 0 8px rgba(125,211,252,0.9)"
+                        : "0 0 6px rgba(2,132,199,0.65)",
+                    }}
+                  />
+                </div>
+
+                <span
+                  className={`w-[52px] shrink-0 text-right text-[11px] font-black tabular-nums whitespace-nowrap ${
+                    isDark ? "text-[#fff6d6]" : "text-[#0f172a]"
+                  }`}
+                >
+                  {formatAttributeValue(attr.key, rawVal)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  ) : null;
+
   return (
     <div
       ref={backdropRef}
@@ -468,47 +666,36 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
       </div>
 
       {/* Dreamy Cloud Stats Showcase: desktop hover side-card OR mobile/tablet centered tap modal */}
-      {preview && (
+      {preview && preview.mode === "modal" && (
         <>
-          {/* Mobile/tablet tap backdrop scrim (tap outside to dismiss) */}
-          {preview.mode === "modal" && (
-            <div
-              ref={scrimRef}
-              onClick={(e) => {
-                e.stopPropagation();
-                setPreview(null);
-              }}
-              className="fixed inset-0 z-[108] bg-black/68 backdrop-blur-[3px]"
-              aria-hidden="true"
-            />
-          )}
+          <div
+            ref={scrimRef}
+            onClick={(e) => {
+              e.stopPropagation();
+              setPreview(null);
+            }}
+            className="fixed inset-0 z-[108] bg-black/72 backdrop-blur-[4px]"
+            aria-hidden="true"
+          />
 
           <div
-            ref={previewRef}
-            key={`${preview.mode}-${preview.card.id}`}
-            onClick={(e) => e.stopPropagation()}
-            style={
-              preview.mode === "hover"
-                ? {
-                    left: `${preview.left}px`,
-                    top: `${preview.top}px`,
-                    width: `${PREVIEW_WIDTH}px`,
-                  }
-                : {
-                    width: "min(368px, calc(100vw - 28px))",
-                  }
-            }
-            className={
-              preview.mode === "hover"
-                ? "hidden lg:flex fixed z-[110] pointer-events-none flex-col items-center overflow-visible"
-                : "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[110] flex flex-col items-center overflow-visible max-h-[92dvh]"
-            }
-            role={preview.mode === "modal" ? "dialog" : undefined}
-            aria-modal={preview.mode === "modal" ? true : undefined}
-            aria-hidden={preview.mode === "hover" ? true : undefined}
+            onClick={(e) => {
+              e.stopPropagation();
+              setPreview(null);
+            }}
+            className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto px-3.5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${preview.card.name} stats`}
           >
-            {/* Mobile/tablet close button */}
-            {preview.mode === "modal" && (
+            <div
+              ref={previewRef}
+              key={`modal-${preview.card.id}`}
+              onClick={(e) => e.stopPropagation()}
+              style={{ width: "min(368px, calc(100vw - 28px))" }}
+              className="relative my-auto flex flex-col items-center overflow-visible"
+            >
+              {/* Mobile/tablet close button */}
               <button
                 type="button"
                 onClick={() => setPreview(null)}
@@ -521,227 +708,47 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
               >
                 <X className="w-4 h-4" />
               </button>
-            )}
 
-            {/* Playful thought-bubble trail dots (desktop hover pointing toward hovered card) */}
-            {preview.mode === "hover" && (
-              <>
-                <span
-                  className={`preview-thought-dot absolute top-[128px] w-3.5 h-3.5 rounded-full border-2 ${
-                    preview.side === "right" ? "-left-3" : "-right-3"
-                  } ${
-                    isDark
-                      ? "bg-[#112445] border-[#f0cf7b]"
-                      : "bg-white border-[#7dd3fc] shadow-sm"
-                  }`}
-                />
-                <span
-                  className={`preview-thought-dot absolute top-[146px] w-2.5 h-2.5 rounded-full border-2 ${
-                    preview.side === "right" ? "-left-6" : "-right-6"
-                  } ${
-                    isDark
-                      ? "bg-[#112445] border-[#f0cf7b]"
-                      : "bg-white border-[#7dd3fc] shadow-sm"
-                  }`}
-                />
-              </>
-            )}
-
-          {/* Puffy Floating Cloud Portrait Frame */}
-          <div className="preview-cloud-float relative w-full aspect-[16/11] -mb-5 z-10 overflow-visible">
-            {/* Hidden responsive SVG clipPath definition */}
-            <svg width="0" height="0" className="absolute" aria-hidden="true">
-              <defs>
-                <clipPath id="doraemon-cloud-clip" clipPathUnits="objectBoundingBox">
-                  <path d={CLOUD_CLIP_PATH} />
-                </clipPath>
-              </defs>
-            </svg>
-
-            {/* Decorative side mini cloud puffs */}
-            <span
-              className={`preview-puff preview-puff-left absolute -left-2 bottom-9 w-9 h-7 rounded-full border-2 ${
-                isDark
-                  ? "bg-[#0d1f3d]/95 border-[#f0cf7b]/80 shadow-[0_6px_16px_rgba(240,207,123,0.28)]"
-                  : "bg-white border-[#bae6fd] shadow-[0_6px_14px_rgba(14,165,233,0.2)]"
-              }`}
-            />
-            <span
-              className={`preview-puff preview-puff-right absolute -right-2 top-12 w-8 h-6 rounded-full border-2 ${
-                isDark
-                  ? "bg-[#0d1f3d]/95 border-[#f0cf7b]/80 shadow-[0_6px_16px_rgba(240,207,123,0.28)]"
-                  : "bg-white border-[#bae6fd] shadow-[0_6px_14px_rgba(14,165,233,0.2)]"
-              }`}
-            />
-
-            {/* Main Cloud Rim Glow + Clipped Artwork */}
-            <div
-              className={`preview-cloud-stage relative w-full h-full ${
-                isDark
-                  ? "drop-shadow-[0_14px_30px_rgba(0,0,0,0.75)]"
-                  : "drop-shadow-[0_16px_28px_rgba(14,165,233,0.28)]"
-              }`}
-            >
-              {/* Soft outer cloud outline layer */}
-              <svg
-                viewBox="0 0 1 1"
-                preserveAspectRatio="none"
-                className="absolute inset-0 w-full h-full scale-[1.03]"
-                aria-hidden="true"
-              >
-                <path
-                  d={CLOUD_CLIP_PATH}
-                  fill={isDark ? "#f0cf7b" : "#ffffff"}
-                  stroke={isDark ? "#fde68a" : "#7dd3fc"}
-                  strokeWidth="0.018"
-                />
-              </svg>
-
-              {/* Clipped high-res portrait */}
-              <div
-                style={{
-                  clipPath: "url(#doraemon-cloud-clip)",
-                  background: preview.card.artBg,
-                }}
-                className="relative w-full h-full overflow-hidden"
-              >
-                <div className="preview-art-zoom w-full h-full will-change-transform">
-                  <CharacterArt
-                    characterId={preview.card.id}
-                    imageUrl={preview.card.imageUrl}
-                    alt={preview.card.name}
-                    className="w-full h-full"
-                  />
-                </div>
-
-                {/* Dreamy soft bottom vignette */}
-                <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
-
-                {/* Diagonal shimmering sunbeam sweep */}
-                <div
-                  className="preview-sheen absolute inset-y-0 -left-1/3 w-1/2 -skew-x-12 pointer-events-none"
-                  style={{
-                    background:
-                      "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,250,210,0.58) 50%, rgba(255,255,255,0) 100%)",
-                  }}
-                />
-              </div>
-
-              {/* Dreamy Floating Character Name Pill */}
-              <div className="preview-title absolute inset-x-0 bottom-2 flex justify-center px-6">
-                <h3
-                  style={{ fontFamily: "var(--font-cinzel), Georgia, serif" }}
-                  className={`px-4 py-1 rounded-full border-2 text-sm font-black tracking-wide truncate max-w-full shadow-lg ${
-                    isDark
-                      ? "bg-[#091529]/95 border-[#f0cf7b] text-[#fff7dc]"
-                      : "bg-white/95 border-[#7dd3fc] text-[#0c4a6e]"
-                  }`}
-                >
-                  {preview.card.name}
-                </h3>
-              </div>
+              {cloudShowcaseBody}
             </div>
-
-            {/* Twinkling 4-point sparkles dancing around the cloud */}
-            {SPARKLE_SPOTS.map((sp, i) => (
-              <svg
-                key={i}
-                viewBox="0 0 24 24"
-                style={{
-                  top: sp.top,
-                  left: sp.left,
-                  width: `${sp.size}px`,
-                  height: `${sp.size}px`,
-                }}
-                className="preview-sparkle absolute drop-shadow-[0_0_6px_rgba(253,224,71,0.85)]"
-                aria-hidden="true"
-              >
-                <path
-                  d="M12 0 L14.8 9.2 L24 12 L14.8 14.8 L12 24 L9.2 14.8 L0 12 L9.2 9.2 Z"
-                  fill={sp.color}
-                />
-              </svg>
-            ))}
-          </div>
-
-          {/* Fluffy Pill-Shaped Stats Card tucked neatly under the cloud */}
-          <div
-            className={`w-[92%] rounded-[28px] border-2 px-4 pt-7 pb-3.5 flex flex-col gap-2 backdrop-blur-md ${
-              isDark
-                ? "bg-[#081224]/95 border-[#e6be58]/85 shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
-                : "bg-white/96 border-[#7dd3fc] shadow-[0_20px_50px_rgba(14,165,233,0.25)]"
-            }`}
-          >
-            <p
-              className={`preview-title text-[11px] font-semibold text-center leading-snug truncate ${
-                isDark ? "text-[#f0e2bd]" : "text-[#0369a1]"
-              }`}
-            >
-              {preview.card.tagline}
-            </p>
-
-            <div className="flex flex-col gap-2">
-              {ATTRIBUTE_LIST.map((attr) => {
-                const rawVal = preview.card.attributes[attr.key];
-                const pct = normalizeAttributeValue(attr.key, rawVal);
-
-                return (
-                  <div
-                    key={attr.key}
-                    className="preview-stat-row flex items-center gap-2.5"
-                  >
-                    <span
-                      className={`w-[82px] shrink-0 text-[10px] font-extrabold uppercase tracking-[0.06em] ${
-                        isDark ? "text-[#e2e8f0]" : "text-[#334155]"
-                      }`}
-                    >
-                      {attr.label}
-                    </span>
-
-                    <div
-                      className={`relative flex-1 h-[2px] rounded-full ${
-                        isDark ? "bg-white/14" : "bg-[#cbd5e1]/80"
-                      }`}
-                    >
-                      <div
-                        className="preview-stat-bar h-full rounded-full"
-                        style={{
-                          width: `${pct}%`,
-                          background: isDark
-                            ? "linear-gradient(90deg, #f59e0b 0%, #fde047 55%, #38bdf8 100%)"
-                            : "linear-gradient(90deg, #0ea5e9 0%, #38bdf8 55%, #f59e0b 100%)",
-                          boxShadow: isDark
-                            ? "0 0 6px rgba(56,189,248,0.45)"
-                            : "0 0 5px rgba(14,165,233,0.35)",
-                        }}
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="preview-stat-dot pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full"
-                        style={{
-                          left: `${pct}%`,
-                          backgroundColor: isDark ? "#7dd3fc" : "#0284c7",
-                          boxShadow: isDark
-                            ? "0 0 8px rgba(125,211,252,0.9)"
-                            : "0 0 6px rgba(2,132,199,0.65)",
-                        }}
-                      />
-                    </div>
-
-                    <span
-                      className={`w-[52px] shrink-0 text-right text-[11px] font-black tabular-nums whitespace-nowrap ${
-                        isDark ? "text-[#fff6d6]" : "text-[#0f172a]"
-                      }`}
-                    >
-                      {formatAttributeValue(attr.key, rawVal)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
           </div>
         </>
+      )}
+
+      {preview && preview.mode === "hover" && (
+        <div
+          ref={previewRef}
+          key={`hover-${preview.card.id}`}
+          style={{
+            left: `${preview.left}px`,
+            top: `${preview.top}px`,
+            width: `${PREVIEW_WIDTH}px`,
+          }}
+          className="hidden lg:flex fixed z-[110] pointer-events-none flex-col items-center overflow-visible"
+          aria-hidden="true"
+        >
+          {/* Playful thought-bubble trail dots pointing toward the hovered card */}
+          <span
+            className={`preview-thought-dot absolute top-[128px] w-3.5 h-3.5 rounded-full border-2 ${
+              preview.side === "right" ? "-left-3" : "-right-3"
+            } ${
+              isDark
+                ? "bg-[#112445] border-[#f0cf7b]"
+                : "bg-white border-[#7dd3fc] shadow-sm"
+            }`}
+          />
+          <span
+            className={`preview-thought-dot absolute top-[146px] w-2.5 h-2.5 rounded-full border-2 ${
+              preview.side === "right" ? "-left-6" : "-right-6"
+            } ${
+              isDark
+                ? "bg-[#112445] border-[#f0cf7b]"
+                : "bg-white border-[#7dd3fc] shadow-sm"
+            }`}
+          />
+
+          {cloudShowcaseBody}
+        </div>
       )}
     </div>
   );

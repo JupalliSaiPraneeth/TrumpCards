@@ -29,22 +29,27 @@
 
 html,
 body {
-  background: transparent;
+  background: #e5d2ad;
   color: var(--ink);
   margin: 0;
   padding: 0;
-  height: 100dvh;
+  height: 100%;
   width: 100%;
   overflow: hidden;
   overscroll-behavior: none;
   -webkit-touch-callout: none;
 }
 
+html[data-theme="mono"],
+html[data-theme="mono"] body {
+  background: #090b17;
+}
+
 #landscape-app-root {
   position: fixed;
   inset: 0;
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
 }
 
