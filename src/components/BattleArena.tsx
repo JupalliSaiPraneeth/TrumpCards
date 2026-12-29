@@ -61,6 +61,7 @@ export function BattleArena({
   const [isMobileView, setIsMobileView] = useState(false);
   const [isDesktopView, setIsDesktopView] = useState(false);
   const [isShortLandscape, setIsShortLandscape] = useState(false);
+  const [effViewport, setEffViewport] = useState({ w: 800, h: 390 });
 
   useEffect(() => {
     const sync = () => {
@@ -75,6 +76,7 @@ export function BattleArena({
       setIsMobileView(effW < 768 || effH <= 520);
       setIsDesktopView(effW >= 1024);
       setIsShortLandscape(effH <= 520);
+      setEffViewport({ w: effW, h: effH });
     };
     sync();
     window.addEventListener("resize", sync);
@@ -161,150 +163,137 @@ export function BattleArena({
   const playersGridClass = isShortLandscape
     ? "inline-flex"
     : playerCount <= 2
-    ? "grid grid-cols-2 sm:inline-flex"
-    : playerCount === 3
-    ? "grid grid-cols-3 sm:inline-flex"
-    : playerCount === 4
-    ? "grid grid-cols-2 sm:inline-flex"
-    : "grid grid-cols-3 sm:inline-flex";
+      ? "grid grid-cols-2 sm:inline-flex"
+      : playerCount === 3
+        ? "grid grid-cols-3 sm:inline-flex"
+        : playerCount === 4
+          ? "grid grid-cols-2 sm:inline-flex"
+          : "grid grid-cols-3 sm:inline-flex";
 
   // Always one horizontal row in landscape (mobile, tablet, laptop, large monitors).
   const seatRowClass = "flex flex-nowrap items-center justify-center";
 
-  // Responsive card dimensions that scale down smoothly as player count grows (2 → 6)
+  // Active tabletop seats exclude eliminated players so remaining cards close the gap in order.
+  // (The top scoreboard bar intentionally keeps all state.players, showing OUT.)
+  const visiblePlayers = state.players.filter((p) =>
+    Boolean(state.playedCards[p.id] ?? p.deck[0])
+  );
+  const seatCount = Math.max(1, visiblePlayers.length);
+
+  // Responsive card dimensions that scale cleanly based on remaining active seats (2 → 6)
   const getSeatDimensions = () => {
-    // Rotated phone / short landscape screens (effective height <= 520px):
-    // true playing-card rectangles (~5:7) with clean clearance for the lifted category/next bar.
+    // Mobile / short landscape (effective height <= 520px, real OR CSS-rotated):
+    // Compute the exact largest handsome rectangle card that fits both effViewport.w
+    // and effViewport.h with full clearance for the scoreboard and lifted bottom bar.
     if (isShortLandscape) {
-      switch (playerCount) {
-        case 2:
-          return {
-            width: "clamp(92px, calc((var(--app-h) - 216px) * 0.72), 156px)",
-            art: isRevealPhase
-              ? "clamp(66px, calc(var(--app-h) - 262px), 160px)"
-              : "clamp(72px, calc(var(--app-h) - 246px), 174px)",
-            gap: "gap-6 sm:gap-10",
-          };
-        case 3:
-          return {
-            width: "clamp(86px, calc((var(--app-h) - 220px) * 0.70), 146px)",
-            art: isRevealPhase
-              ? "clamp(62px, calc(var(--app-h) - 266px), 152px)"
-              : "clamp(68px, calc(var(--app-h) - 250px), 166px)",
-            gap: "gap-4 sm:gap-7",
-          };
-        case 4:
-          return {
-            width: "clamp(80px, min(calc((var(--app-w) - 80px) / 4), calc((var(--app-h) - 224px) * 0.68)), 138px)",
-            art: isRevealPhase
-              ? "clamp(58px, calc(var(--app-h) - 270px), 144px)"
-              : "clamp(64px, calc(var(--app-h) - 254px), 156px)",
-            gap: "gap-3 sm:gap-5",
-          };
-        case 5:
-          return {
-            width: "clamp(74px, min(calc((var(--app-w) - 72px) / 5), calc((var(--app-h) - 228px) * 0.66)), 128px)",
-            art: isRevealPhase
-              ? "clamp(54px, calc(var(--app-h) - 274px), 134px)"
-              : "clamp(60px, calc(var(--app-h) - 258px), 146px)",
-            gap: "gap-2.5 sm:gap-4",
-          };
-        default: // 6 players
-          return {
-            width: "clamp(68px, min(calc((var(--app-w) - 76px) / 6), calc((var(--app-h) - 232px) * 0.65)), 116px)",
-            art: isRevealPhase
-              ? "clamp(52px, calc(var(--app-h) - 278px), 124px)"
-              : "clamp(56px, calc(var(--app-h) - 262px), 134px)",
-            gap: "gap-2 sm:gap-3",
-          };
-      }
+      const { w: effW, h: effH } = effViewport;
+      const gapPx =
+        seatCount <= 2 ? 28 : seatCount === 3 ? 20 : seatCount === 4 ? 14 : 10;
+      const sidePad = 24;
+      const availCardW = (effW - sidePad - gapPx * (seatCount - 1)) / seatCount;
+
+      const headerH = window.innerWidth < 640 ? 44 : 52;
+      const mainChromeH = 10; // pt-0.5 + pb-1.5 + gap-1
+      const scoreboardH = 26;
+      // Constant phase-independent budgets so cards NEVER resize on reveal.
+      // (Focused reveal stat strip overlays inside the artwork frame, adding 0px height.)
+      const potH = state.pot.length > 0 ? 24 : 0;
+      const pillH = 16;
+      const trayH = 62; // includes top gap above bar so cards stay clear & never resize
+      const bottomGapH = 24; // pb-6 clearance above bottom filigree
+      const cardOverheadH = 48; // seat label(14) + gap(2) + card pad(8) + border(2) + name(22)
+
+      const availArtH =
+        effH - headerH - mainChromeH - scoreboardH - potH - pillH - trayH - bottomGapH - cardOverheadH;
+
+      let artH = Math.max(66, Math.floor(Math.min(availArtH - 2, 224)));
+      const maxWFromH = Math.floor(artH * 0.84 + 12);
+      const cardW = Math.max(68, Math.floor(Math.min(availCardW, maxWFromH, 200)));
+
+      // If width constrains the card (e.g. 5–6 seats on narrower phones), keep balanced rectangle ratio
+      const maxHFromW = Math.floor((cardW - 8) * 1.28);
+      artH = Math.max(66, Math.min(artH, maxHFromW));
+
+      return {
+        width: `${cardW}px`,
+        art: `${artH}px`,
+        gap:
+          seatCount <= 2
+            ? "gap-7"
+            : seatCount === 3
+              ? "gap-5"
+              : seatCount === 4
+                ? "gap-3.5"
+                : "gap-2.5",
+      };
     }
 
     if (isDesktopView) {
-      switch (playerCount) {
+      // Constant phase-independent artwork heights so cards never resize on reveal
+      switch (seatCount) {
         case 2:
           return {
-            width: "clamp(180px, min(calc(var(--app-w) * 0.30), calc(var(--app-h) * 0.31)), 268px)",
-            art: isRevealPhase
-              ? "clamp(112px, calc(var(--app-h) - 442px), 240px)"
-              : "clamp(138px, calc(var(--app-h) - 412px), 270px)",
-            gap: "gap-8 lg:gap-14",
+            width: "clamp(200px, min(calc(var(--app-w) * 0.32), calc(var(--app-h) * 0.34)), 302px)",
+            art: "clamp(158px, calc(var(--app-h) - 396px), 305px)",
+            gap: "gap-8 lg:gap-16",
           };
         case 3:
           return {
-            width: "clamp(156px, calc((min(var(--app-w), 1180px) - 110px) / 3), 242px)",
-            art: isRevealPhase
-              ? "clamp(104px, calc(var(--app-h) - 455px), 220px)"
-              : "clamp(124px, calc(var(--app-h) - 425px), 244px)",
-            gap: "gap-6 lg:gap-9",
+            width: "clamp(174px, calc((min(var(--app-w), 1320px) - 104px) / 3), 270px)",
+            art: "clamp(144px, calc(var(--app-h) - 406px), 278px)",
+            gap: "gap-6 lg:gap-10",
           };
         case 4:
           return {
-            width: "clamp(144px, calc((min(var(--app-w), 1220px) - 120px) / 4), 216px)",
-            art: isRevealPhase
-              ? "clamp(96px, calc(var(--app-h) - 465px), 198px)"
-              : "clamp(114px, calc(var(--app-h) - 435px), 222px)",
-            gap: "gap-4 lg:gap-6",
+            width: "clamp(158px, calc((min(var(--app-w), 1360px) - 110px) / 4), 240px)",
+            art: "clamp(132px, calc(var(--app-h) - 414px), 254px)",
+            gap: "gap-4 lg:gap-7",
           };
         case 5:
           return {
-            width: "clamp(132px, calc((min(var(--app-w), 1260px) - 130px) / 5), 198px)",
-            art: isRevealPhase
-              ? "clamp(90px, calc(var(--app-h) - 472px), 184px)"
-              : "clamp(106px, calc(var(--app-h) - 444px), 206px)",
+            width: "clamp(144px, calc((min(var(--app-w), 1400px) - 116px) / 5), 220px)",
+            art: "clamp(124px, calc(var(--app-h) - 420px), 236px)",
             gap: "gap-3 lg:gap-5",
           };
         default: // 6 players
           return {
-            width: "clamp(118px, calc((min(var(--app-w), 1280px) - 140px) / 6), 182px)",
-            art: isRevealPhase
-              ? "clamp(84px, calc(var(--app-h) - 480px), 172px)"
-              : "clamp(98px, calc(var(--app-h) - 452px), 192px)",
-            gap: "gap-2.5 lg:gap-3.5",
+            width: "clamp(134px, calc((min(var(--app-w), 1420px) - 116px) / 6), 204px)",
+            art: "clamp(118px, calc(var(--app-h) - 426px), 224px)",
+            gap: "gap-3 lg:gap-4",
           };
       }
     }
 
-    // Tablet Landscape (768–1023px width, height > 520px)
-    switch (playerCount) {
+    // Tablet Landscape (768–1023px width, height > 520px) — constant across all phases
+    switch (seatCount) {
       case 2:
         return {
           width: "clamp(124px, calc((var(--app-w) - 28px) / 2), 232px)",
-          art: isRevealPhase
-            ? "clamp(108px, min(calc(var(--app-w) * 0.42), calc(var(--app-h) - 458px)), 224px)"
-            : "clamp(126px, min(calc(var(--app-w) * 0.48), calc(var(--app-h) - 430px)), 252px)",
+          art: "clamp(126px, min(calc(var(--app-w) * 0.48), calc(var(--app-h) - 430px)), 252px)",
           gap: "gap-3 sm:gap-7",
         };
       case 3:
         return {
           width: "clamp(96px, calc((var(--app-w) - 32px) / 3), 204px)",
-          art: isRevealPhase
-            ? "clamp(84px, min(calc(var(--app-w) * 0.30), calc(var(--app-h) - 468px)), 196px)"
-            : "clamp(96px, min(calc(var(--app-w) * 0.34), calc(var(--app-h) - 440px)), 220px)",
+          art: "clamp(96px, min(calc(var(--app-w) * 0.34), calc(var(--app-h) - 440px)), 220px)",
           gap: "gap-2 sm:gap-5",
         };
       case 4:
         return {
           width: "clamp(76px, calc((var(--app-w) - 34px) / 4), 178px)",
-          art: isRevealPhase
-            ? "clamp(64px, min(calc(var(--app-w) * 0.23), calc(var(--app-h) - 478px)), 176px)"
-            : "clamp(74px, min(calc(var(--app-w) * 0.26), calc(var(--app-h) - 450px)), 196px)",
+          art: "clamp(74px, min(calc(var(--app-w) * 0.26), calc(var(--app-h) - 450px)), 196px)",
           gap: "gap-1.5 sm:gap-4",
         };
       case 5:
         return {
           width: "clamp(62px, calc((var(--app-w) - 32px) / 5), 146px)",
-          art: isRevealPhase
-            ? "clamp(54px, min(calc(var(--app-w) * 0.19), calc(var(--app-h) - 486px)), 152px)"
-            : "clamp(62px, min(calc(var(--app-w) * 0.22), calc(var(--app-h) - 456px)), 166px)",
+          art: "clamp(62px, min(calc(var(--app-w) * 0.22), calc(var(--app-h) - 456px)), 166px)",
           gap: "gap-1 sm:gap-3",
         };
       default: // 6 players
         return {
           width: "clamp(52px, calc((var(--app-w) - 36px) / 6), 124px)",
-          art: isRevealPhase
-            ? "clamp(46px, min(calc(var(--app-w) * 0.16), calc(var(--app-h) - 492px)), 138px)"
-            : "clamp(52px, min(calc(var(--app-w) * 0.19), calc(var(--app-h) - 462px)), 148px)",
+          art: "clamp(52px, min(calc(var(--app-w) * 0.19), calc(var(--app-h) - 462px)), 148px)",
           gap: "gap-1 sm:gap-2.5",
         };
     }
@@ -312,29 +301,26 @@ export function BattleArena({
 
   const seatDims = getSeatDimensions();
   const seatCardSize: "xs" | "sm" =
-    isShortLandscape || playerCount >= 5 || (!isDesktopView && playerCount >= 3)
+    isShortLandscape || seatCount >= 5 || (!isDesktopView && seatCount >= 3)
       ? "xs"
       : "sm";
-  const showDepthLayers = playerCount <= 4 || isDesktopView;
+  const showDepthLayers = seatCount <= 4 || isDesktopView;
 
   return (
     <main
-      className={`relative z-10 h-full w-full max-w-7xl mx-auto flex flex-col overflow-hidden ${
-        isShortLandscape
-          ? "px-2 pt-0.5 pb-1.5 gap-1"
-          : "px-2 sm:px-6 pt-1 sm:pt-2 pb-2 sm:pb-4 gap-1.5 sm:gap-3"
-      }`}
+      className={`relative z-10 h-full w-full max-w-[1440px] mx-auto flex flex-col overflow-hidden ${isShortLandscape
+        ? "px-2 pt-0.5 pb-1.5 gap-1"
+        : "px-2 sm:px-6 pt-1 sm:pt-2 pb-2 sm:pb-4 gap-1.5 sm:gap-3 lg:gap-4"
+        }`}
     >
       {/* Minimal translucent single-strip scoreboard bar */}
       <section
         aria-label="Players"
-        className={`shrink-0 mx-auto max-w-full border rounded-none overflow-hidden backdrop-blur-[2px] ${
-          isShortLandscape ? "w-auto" : "w-full sm:w-auto"
-        } ${playersGridClass} ${
-          isDark
+        className={`shrink-0 mx-auto max-w-full border rounded-none overflow-hidden backdrop-blur-[2px] ${isShortLandscape ? "w-auto" : "w-full sm:w-auto"
+          } ${playersGridClass} ${isDark
             ? "bg-black/26 border-[#d4af5e]/45"
             : "bg-white/26 border-[#9c7426]/40"
-        }`}
+          }`}
       >
         {state.players.map((player) => {
           const isRoundWinner =
@@ -365,11 +351,10 @@ export function BattleArena({
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className={`shrink-0 mx-auto px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-extrabold uppercase tracking-widest rounded-none border ${
-              isDark
-                ? "bg-[#091529]/95 border-[#d4af5e]/70 text-[#f0cf7b]"
-                : "bg-[#0f172a] border-[#0f172a] text-[#fde047]"
-            }`}
+            className={`shrink-0 mx-auto px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-extrabold uppercase tracking-widest rounded-none border ${isDark
+              ? "bg-[#091529]/95 border-[#d4af5e]/70 text-[#f0cf7b]"
+              : "bg-[#0f172a] border-[#0f172a] text-[#fde047]"
+              }`}
           >
             Central Pot: {state.pot.length} Card{state.pot.length > 1 ? "s" : ""}
           </motion.div>
@@ -381,9 +366,8 @@ export function BattleArena({
         {/* === PHYSICAL RIFFLE SHUFFLE & EQUAL DEAL === */}
         {state.phase === "dealing" && (
           <div
-            className={`flex flex-col items-center ${
-              isShortLandscape ? "gap-1 pb-2" : "gap-5 sm:gap-8"
-            }`}
+            className={`flex flex-col items-center ${isShortLandscape ? "gap-1 pb-2" : "gap-5 sm:gap-8"
+              }`}
           >
             <div
               className={
@@ -401,29 +385,23 @@ export function BattleArena({
               />
             </div>
             <div
-              className={`shrink-0 text-center border rounded-none backdrop-blur-[3px] ${
-                isShortLandscape ? "px-4 py-1.5" : "px-4 sm:px-5 py-2 sm:py-2.5"
-              } ${
-                isDark
+              className={`shrink-0 text-center border rounded-none backdrop-blur-[3px] ${isShortLandscape ? "px-4 py-1.5" : "px-4 sm:px-5 py-2 sm:py-2.5"
+                } ${isDark
                   ? "bg-black/38 border-[#d4af5e]/55"
                   : "bg-white/45 border-[#9c7426]/50"
-              }`}
+                }`}
             >
               <p
-                className={`${
-                  isShortLandscape ? "text-[10px]" : "text-xs"
-                } font-extrabold uppercase tracking-[0.22em] ${
-                  isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
-                }`}
+                className={`${isShortLandscape ? "text-[10px]" : "text-xs"
+                  } font-extrabold uppercase tracking-[0.22em] ${isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
+                  }`}
               >
                 Shuffling &amp; Dealing
               </p>
               <p
-                className={`${
-                  isShortLandscape ? "text-[9px]" : "text-[11px]"
-                } font-semibold mt-0.5 tabular-nums ${
-                  isDark ? "text-[#cbd5e1]" : "text-[#475569]"
-                }`}
+                className={`${isShortLandscape ? "text-[9px]" : "text-[11px]"
+                  } font-semibold mt-0.5 tabular-nums ${isDark ? "text-[#cbd5e1]" : "text-[#475569]"
+                  }`}
               >
                 {Math.floor(state.totalCardsInPlay / playerCount)} cards each
                 {state.leftoverCards.length > 0
@@ -437,21 +415,15 @@ export function BattleArena({
         {/* === UNIFIED FIXED-SEAT TABLE (2–6 players, always horizontal, positions NEVER change!) === */}
         {state.phase !== "dealing" && activePlayer && (
           <div
-            className={`w-full h-full min-h-0 flex flex-col items-center ${
-              isShortLandscape
-                ? "justify-between gap-1 pt-0 pb-0.5"
-                : "justify-center lg:justify-start gap-3 sm:gap-4 pt-1 sm:pt-2 pb-10 sm:pb-14 lg:pb-18"
-            }`}
-          >
-            {/* Reserved top category pill slot (collapsed on short landscape when empty) */}
-            <div
-              className={`shrink-0 flex items-center justify-center ${
-                isShortLandscape
-                  ? selectedMeta && (isCountdownPhase || isRevealPhase)
-                    ? "h-4"
-                    : "h-0"
-                  : "h-5 sm:h-6"
+            className={`w-full h-full min-h-0 flex flex-col items-center ${isShortLandscape
+              ? "justify-between gap-1 pt-0 pb-0.5"
+              : "justify-center lg:justify-start gap-3 sm:gap-4 pt-1 sm:pt-2 pb-10 sm:pb-14 lg:pb-18"
               }`}
+          >
+            {/* Reserved top category pill slot (constant height prevents vertical shift on reveal) */}
+            <div
+              className={`shrink-0 flex items-center justify-center ${isShortLandscape ? "h-4" : "h-5 sm:h-6"
+                }`}
             >
               <AnimatePresence mode="wait">
                 {selectedMeta && (isCountdownPhase || isRevealPhase) && (
@@ -460,11 +432,10 @@ export function BattleArena({
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
-                    className={`px-3 sm:px-3.5 py-0.5 text-[9px] sm:text-[11px] font-extrabold uppercase tracking-[0.2em] rounded-none border ${
-                      isDark
-                        ? "bg-[#091529]/90 border-[#d4af5e]/70 text-[#f4e7c3]"
-                        : "bg-[#0f172a] border-[#0f172a] text-white"
-                    }`}
+                    className={`px-3 sm:px-3.5 py-0.5 text-[9px] sm:text-[11px] font-extrabold uppercase tracking-[0.2em] rounded-none border ${isDark
+                      ? "bg-[#091529]/90 border-[#d4af5e]/70 text-[#f4e7c3]"
+                      : "bg-[#0f172a] border-[#0f172a] text-white"
+                      }`}
                   >
                     {selectedMeta.label}
                   </motion.div>
@@ -474,119 +445,89 @@ export function BattleArena({
 
             {/* Locked Player Seat Positions */}
             <div
-              className={`w-full flex items-center justify-center ${
-                isShortLandscape ? "flex-1 min-h-0" : "shrink-0"
-              }`}
+              className={`w-full flex items-center justify-center ${isShortLandscape ? "flex-1 min-h-0" : "shrink-0"
+                }`}
             >
-            <div className={`shrink-0 w-full max-w-fit mx-auto ${seatRowClass} ${seatDims.gap}`}>
-              {state.players.map((p) => {
-                const isTurn = p.id === activePlayer.id;
-                const played = state.playedCards[p.id];
-                const slotCard = played ?? p.deck[0];
-                const remainingCount = p.deck.length + (played ? 1 : 0);
-                const isOutSeat = !slotCard;
+              <div className={`shrink-0 w-full max-w-fit mx-auto ${seatRowClass} ${seatDims.gap}`}>
+                {visiblePlayers.map((p) => {
+                  const isTurn = p.id === activePlayer.id;
+                  const played = state.playedCards[p.id];
+                  const slotCard = (played ?? p.deck[0])!;
+                  const remainingCount = p.deck.length + (played ? 1 : 0);
 
-                // In online mode, only the local viewer sees their own card before reveal.
-                const isLocalControl = !localPlayerId || activePlayer.id === localPlayerId;
-                const isFaceUp =
-                  (isRevealPhase && Boolean(played)) ||
-                  ((state.phase === "choosing" || isCountdownPhase) && isTurn && isLocalControl);
+                  // In online mode, only the local viewer sees their own card before reveal.
+                  const isLocalControl = !localPlayerId || activePlayer.id === localPlayerId;
+                  const isFaceUp =
+                    (isRevealPhase && Boolean(played)) ||
+                    ((state.phase === "choosing" || isCountdownPhase) && isTurn && isLocalControl);
 
-                const canTap =
-                  !isOutSeat &&
-                  isTurn &&
-                  state.phase === "turn_intro" &&
-                  !p.isAI &&
-                  (!localPlayerId || p.id === localPlayerId);
+                  const canTap =
+                    isTurn &&
+                    state.phase === "turn_intro" &&
+                    !p.isAI &&
+                    (!localPlayerId || p.id === localPlayerId);
 
-                const isWinner =
-                  isRevealPhase && state.lastResult?.winnerId === p.id;
-                const isTied =
-                  isRevealPhase &&
-                  Boolean(state.lastResult?.isTie) &&
-                  state.lastResult?.tiedPlayerIds.includes(p.id);
-                const status = isWinner
-                  ? "winner"
-                  : isTied
-                    ? "tie"
-                    : isRevealPhase && state.lastResult?.winnerId
-                      ? "loser"
-                      : "neutral";
+                  const isWinner =
+                    isRevealPhase && state.lastResult?.winnerId === p.id;
+                  const isTied =
+                    isRevealPhase &&
+                    Boolean(state.lastResult?.isTie) &&
+                    state.lastResult?.tiedPlayerIds.includes(p.id);
+                  const status = isWinner
+                    ? "winner"
+                    : isTied
+                      ? "tie"
+                      : isRevealPhase && state.lastResult?.winnerId
+                        ? "loser"
+                        : "neutral";
 
-                const layers = showDepthLayers
-                  ? Math.min(3, Math.max(0, Math.floor(remainingCount / 4)))
-                  : 0;
+                  const layers = showDepthLayers
+                    ? Math.min(3, Math.max(0, Math.floor(remainingCount / 4)))
+                    : 0;
 
-                const showHighlightRing =
-                  !isOutSeat &&
-                  isTurn &&
-                  (state.phase === "turn_intro" ||
-                    state.phase === "ai_thinking" ||
-                    state.phase === "choosing") &&
-                  !isRevealPhase;
+                  const showHighlightRing =
+                    isTurn &&
+                    (state.phase === "turn_intro" ||
+                      state.phase === "ai_thinking" ||
+                      state.phase === "choosing") &&
+                    !isRevealPhase;
 
-                // Shade all non-turn cards until reveal so the active card to tap is unmistakable
-                const isInactiveShaded = !isOutSeat && !isTurn && !isRevealPhase;
+                  // Shade all non-turn cards until reveal so the active card to tap is unmistakable
+                  const isInactiveShaded = !isTurn && !isRevealPhase;
 
-                return (
-                  <div
-                    key={p.id}
-                    className={`flex flex-col items-center shrink-0 transition-opacity duration-300 ${
-                      isShortLandscape ? "gap-0.5" : "gap-1 sm:gap-1.5"
-                    } ${isOutSeat ? "opacity-45" : "opacity-100"}`}
-                  >
-                    {/* Fixed player nameplate */}
-                    <span
-                      className={`px-1.5 sm:px-2.5 py-[1px] sm:py-0.5 border font-bold uppercase tracking-wider truncate rounded-none max-w-full leading-tight backdrop-blur-[2px] transition-all ${
-                        isInactiveShaded ? "opacity-65" : "opacity-100"
-                      } ${
-                        seatCardSize === "xs"
-                          ? "text-[8px] sm:text-[10px]"
-                          : "text-[10px] sm:text-xs"
-                      } ${
-                        isWinner || showHighlightRing
-                          ? isDark
-                            ? "bg-black/45 border-[#d4af5e]/80 text-[#f7eccb]"
-                            : "bg-white/55 border-[#9c7426]/80 text-[#0f172a]"
-                          : isDark
-                            ? "bg-black/30 border-[#d4af5e]/35 text-[#cbd5e1]"
-                            : "bg-white/35 border-[#9c7426]/35 text-[#334155]"
-                      }`}
-                    >
-                      {p.name}
-                    </span>
-
-                    {/* Eliminated placeholder preserves exact positions of remaining players */}
-                    {isOutSeat ? (
-                      <div
-                        style={{ width: seatDims.width }}
-                        className={`relative border border-dashed rounded-none flex items-center justify-center ${
-                          isDark
-                            ? "border-[#d4af5e]/30 bg-black/20"
-                            : "border-[#9c7426]/35 bg-white/20"
+                  return (
+                    <motion.div
+                      layout
+                      transition={{ type: "spring", stiffness: 280, damping: 28 }}
+                      key={p.id}
+                      className={`flex flex-col items-center shrink-0 ${isShortLandscape ? "gap-0.5" : "gap-1 sm:gap-1.5"
                         }`}
+                    >
+                      {/* Fixed player nameplate */}
+                      <span
+                        className={`px-1.5 sm:px-2.5 lg:px-3.5 py-[1px] sm:py-0.5 lg:py-1 border font-bold uppercase tracking-wider truncate rounded-none max-w-full leading-tight backdrop-blur-[2px] transition-all ${isInactiveShaded ? "opacity-65" : "opacity-100"
+                          } ${seatCardSize === "xs"
+                            ? "text-[8px] sm:text-[10px] lg:text-[12px]"
+                            : "text-[10px] sm:text-xs lg:text-[13px]"
+                          } ${isWinner || showHighlightRing
+                            ? isDark
+                              ? "bg-black/45 border-[#d4af5e]/80 text-[#f7eccb]"
+                              : "bg-white/55 border-[#9c7426]/80 text-[#0f172a]"
+                            : isDark
+                              ? "bg-black/30 border-[#d4af5e]/35 text-[#cbd5e1]"
+                              : "bg-white/35 border-[#9c7426]/35 text-[#334155]"
+                          }`}
                       >
-                        <div
-                          style={{ height: seatDims.art }}
-                          className="w-full flex items-center justify-center my-3 sm:my-5"
-                        >
-                          <span
-                            className={`text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.2em] ${
-                              isDark ? "text-[#94a3b8]" : "text-[#64748b]"
-                            }`}
-                          >
-                            Out
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
+                        {p.name}
+                      </span>
+
                       <motion.div
                         animate={
                           isWinner
-                            ? { y: isShortLandscape ? -2 : -4, scale: 1.02 }
+                            ? { y: isShortLandscape ? -2 : -4 }
                             : canTap
                               ? { y: [0, -3, 0] }
-                              : { y: 0, scale: 1 }
+                              : { y: 0 }
                         }
                         transition={
                           canTap
@@ -599,19 +540,18 @@ export function BattleArena({
                         onKeyDown={
                           canTap
                             ? (e) => {
-                                if (e.key === "Enter" || e.key === " ") {
-                                  e.preventDefault();
-                                  onReadyToPeek();
-                                }
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                onReadyToPeek();
                               }
+                            }
                             : undefined
                         }
                         aria-label={
                           canTap ? `Tap to flip ${p.name}'s card` : undefined
                         }
-                        className={`relative select-none focus:outline-none ${
-                          canTap ? "cursor-pointer group" : ""
-                        }`}
+                        className={`relative select-none focus:outline-none ${canTap ? "cursor-pointer group" : ""
+                          }`}
                       >
                         {/* Physical stack depth layers behind card */}
                         {Array.from({ length: layers }).map((_, i) => {
@@ -623,11 +563,10 @@ export function BattleArena({
                               style={{
                                 transform: `translate(${offset}px, ${offset}px)`,
                               }}
-                              className={`pointer-events-none absolute inset-0 border rounded-none ${
-                                isDark
-                                  ? "bg-[#0a1426] border-[#d4af5e]/35"
-                                  : "bg-[#f8f5ec] border-[#9c7426]/35"
-                              }`}
+                              className={`pointer-events-none absolute inset-0 border rounded-none ${isDark
+                                ? "bg-[#0a1426] border-[#d4af5e]/35"
+                                : "bg-[#f8f5ec] border-[#9c7426]/35"
+                                }`}
                             />
                           );
                         })}
@@ -679,15 +618,13 @@ export function BattleArena({
                               className="pointer-events-none absolute inset-x-1 bottom-1.5 sm:bottom-3 z-20 flex justify-center"
                             >
                               <span
-                                className={`px-2 py-0.5 sm:py-1 border font-extrabold uppercase tracking-[0.12em] rounded-none shadow-md whitespace-nowrap transition-transform group-hover:scale-105 ${
-                                  seatCardSize === "xs"
-                                    ? "text-[7px] sm:text-[9px]"
-                                    : "text-[9px] sm:text-[10px]"
-                                } ${
-                                  isDark
+                                className={`px-2 py-0.5 sm:py-1 border font-extrabold uppercase tracking-[0.12em] rounded-none shadow-md whitespace-nowrap transition-transform group-hover:scale-105 ${seatCardSize === "xs"
+                                  ? "text-[7px] sm:text-[9px]"
+                                  : "text-[9px] sm:text-[10px]"
+                                  } ${isDark
                                     ? "bg-[#091529]/92 border-[#e6be58] text-[#fff6d6]"
                                     : "bg-[#0f172a]/92 border-[#b8923e] text-[#fef9e7]"
-                                }`}
+                                  }`}
                               >
                                 Tap to Flip
                               </span>
@@ -695,52 +632,44 @@ export function BattleArena({
                           )}
                         </AnimatePresence>
                       </motion.div>
-                    )}
 
-                    {/* Subtle card count under seat (viewer's own count opens ordered deck modal) */}
-                    {!isOutSeat && myDeckPlayer?.id === p.id ? (
-                      <button
-                        type="button"
-                        onClick={() => setDeckOwnerOpenId(p.id)}
-                        className={`${
-                          isShortLandscape ? "hidden" : "inline-flex"
-                        } items-center gap-1 text-[9px] sm:text-[11px] font-bold tabular-nums tracking-wide cursor-pointer hover:underline transition-colors ${
-                          isDark
-                            ? "text-[#f0cf7b] hover:text-[#fff6d6]"
-                            : "text-[#8a6113] hover:text-[#0f172a]"
-                        }`}
-                      >
-                        <span>
+                      {/* Subtle card count under seat (viewer's own count opens ordered deck modal) */}
+                      {myDeckPlayer?.id === p.id ? (
+                        <button
+                          type="button"
+                          onClick={() => setDeckOwnerOpenId(p.id)}
+                          className={`${isShortLandscape ? "hidden" : "inline-flex"
+                            } items-center gap-1 text-[9px] sm:text-[11px] lg:text-[13px] font-bold tabular-nums tracking-wide cursor-pointer hover:underline transition-colors ${isDark
+                              ? "text-[#f0cf7b] hover:text-[#fff6d6]"
+                              : "text-[#8a6113] hover:text-[#0f172a]"
+                            }`}
+                        >
+                          <span>
+                            {remainingCount} card{remainingCount === 1 ? "" : "s"}
+                          </span>
+                          <span className="opacity-70">• View</span>
+                        </button>
+                      ) : (
+                        <span
+                          className={`${isShortLandscape ? "hidden" : "block"
+                            } text-[9px] sm:text-[11px] lg:text-[13px] font-bold tabular-nums tracking-wide ${isDark ? "text-[#cbd5e1]" : "text-[#475569]"
+                            }`}
+                        >
                           {remainingCount} card{remainingCount === 1 ? "" : "s"}
                         </span>
-                        <span className="opacity-70">• View</span>
-                      </button>
-                    ) : (
-                      <span
-                        className={`${
-                          isShortLandscape ? "hidden" : "block"
-                        } text-[9px] sm:text-[11px] font-bold tabular-nums tracking-wide ${
-                          isDark ? "text-[#cbd5e1]" : "text-[#475569]"
-                        }`}
-                      >
-                        {isOutSeat
-                          ? "0 cards"
-                          : `${remainingCount} card${remainingCount === 1 ? "" : "s"}`}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                      )}
+                    </motion.div>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Persistent bottom action tray (consistent height, lifted clear of bottom bg filigree) */}
             <div
-              className={`shrink-0 w-full flex justify-center ${
-                isShortLandscape
-                  ? "items-end min-h-[44px] pt-0 pb-0.5 px-2"
-                  : "items-start min-h-[96px] lg:min-h-[92px] pt-1"
-              }`}
+              className={`shrink-0 w-full flex justify-center ${isShortLandscape
+                ? "items-end min-h-[44px] pt-2.5 pb-6 px-3"
+                : "items-start min-h-[96px] lg:min-h-[92px] pt-3 lg:pt-3.5"
+                }`}
             >
               <AnimatePresence mode="wait">
                 {state.phase === "turn_intro" && (
@@ -749,11 +678,10 @@ export function BattleArena({
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
-                    className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] text-center ${
-                      isDark
-                        ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
-                        : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
-                    }`}
+                    className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] text-center ${isDark
+                      ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
+                      : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
+                      }`}
                   >
                     {!localPlayerId || activePlayer.id === localPlayerId
                       ? `${activePlayer.name}'s turn — tap your cards to reveal`
@@ -767,16 +695,14 @@ export function BattleArena({
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
-                    className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] flex items-center gap-2 ${
-                      isDark
-                        ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
-                        : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
-                    }`}
+                    className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] flex items-center gap-2 ${isDark
+                      ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
+                      : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
+                      }`}
                   >
                     <Bot
-                      className={`w-3.5 h-3.5 ${
-                        isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
-                      }`}
+                      className={`w-3.5 h-3.5 ${isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
+                        }`}
                     />
                     <span>{activePlayer.name} choosing</span>
                     <span className="flex gap-1">
@@ -789,9 +715,8 @@ export function BattleArena({
                             repeat: Infinity,
                             delay: i * 0.2,
                           }}
-                          className={`w-1.5 h-1.5 inline-block rounded-none ${
-                            isDark ? "bg-[#f0cf7b]" : "bg-[#0f172a]"
-                          }`}
+                          className={`w-1.5 h-1.5 inline-block rounded-none ${isDark ? "bg-[#f0cf7b]" : "bg-[#0f172a]"
+                            }`}
                         />
                       ))}
                     </span>
@@ -821,11 +746,10 @@ export function BattleArena({
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
-                      className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] text-center ${
-                        isDark
-                          ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
-                          : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
-                      }`}
+                      className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] text-center ${isDark
+                        ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
+                        : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
+                        }`}
                     >
                       {activePlayer.name} is selecting a category...
                     </motion.div>
@@ -838,11 +762,10 @@ export function BattleArena({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] ${
-                      isDark
-                        ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
-                        : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
-                    }`}
+                    className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] ${isDark
+                      ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
+                      : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
+                      }`}
                   >
                     Revealing {selectedMeta.label}...
                   </motion.div>
@@ -863,6 +786,7 @@ export function BattleArena({
                       isFinalRound={isFinalRound}
                       onlyAIRemaining={onlyAIRemaining}
                       canNext={!localPlayerId || canAdvanceOnline}
+                      compact={isShortLandscape}
                     />
                   </motion.div>
                 )}

@@ -81,20 +81,22 @@ export function PlayerProfile({
     <motion.div
       layout
       transition={{ type: "spring", stiffness: 320, damping: 28 }}
-      className={`relative flex items-center justify-between gap-2 sm:gap-3 w-auto shrink-0 min-w-0 border-r last:border-r-0 transition-colors ${
+      className={`relative flex items-center justify-between gap-2 sm:gap-3 lg:gap-4 w-auto shrink-0 min-w-0 border-r last:border-r-0 transition-colors ${
         isDark ? "border-[#d4af5e]/25" : "border-[#9c7426]/25"
       } ${surfaceClass} ${
-        compact ? "px-2 sm:px-3.5 py-1 sm:py-1.5" : "px-2.5 sm:px-4 py-1 sm:py-2"
+        compact
+          ? "px-2 sm:px-3.5 lg:px-4.5 py-1 sm:py-1.5 lg:py-2"
+          : "px-2.5 sm:px-4 lg:px-5 py-1 sm:py-2 lg:py-2.5"
       }`}
     >
       <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
         <span
-          className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0"
+          className="w-1.5 h-1.5 sm:w-2 sm:h-2 lg:w-2.5 lg:h-2.5 rounded-full shrink-0"
           style={{ backgroundColor: player.eliminated ? "#64748b" : accent }}
           aria-hidden="true"
         />
         <span
-          className={`text-[11px] sm:text-xs font-bold truncate ${
+          className={`text-[11px] sm:text-xs lg:text-[14px] font-bold truncate ${
             player.eliminated
               ? "line-through"
               : isActive || isRoundWinner
@@ -110,7 +112,7 @@ export function PlayerProfile({
         </span>
         {player.streak >= 2 && !player.eliminated && (
           <span
-            className={`hidden sm:inline text-[9px] font-extrabold ${
+            className={`hidden sm:inline text-[9px] lg:text-[10px] font-extrabold ${
               isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
             }`}
           >
@@ -120,7 +122,7 @@ export function PlayerProfile({
       </div>
 
       <span
-        className={`shrink-0 text-[11px] sm:text-sm font-extrabold tabular-nums leading-none ${countColor}`}
+        className={`shrink-0 text-[11px] sm:text-sm lg:text-base font-extrabold tabular-nums leading-none ${countColor}`}
       >
         {player.eliminated ? "OUT" : player.deck.length}
       </span>

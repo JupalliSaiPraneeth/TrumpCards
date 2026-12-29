@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight, Skull } from "lucide-react";
+import { ArrowRight, Scale, Skull, Trophy } from "lucide-react";
 import { formatAttributeValue } from "@/data/characters";
 import { useSiteTheme } from "@/hooks/useSiteTheme";
 import type { Player, RoundResult } from "@/types/game";
@@ -13,6 +13,7 @@ interface ResultAnnouncementProps {
   isFinalRound: boolean;
   onlyAIRemaining?: boolean;
   canNext?: boolean;
+  compact?: boolean;
 }
 
 export function ResultAnnouncement({
@@ -22,6 +23,7 @@ export function ResultAnnouncement({
   isFinalRound,
   onlyAIRemaining = false,
   canNext = true,
+  compact = false,
 }: ResultAnnouncementProps) {
   const isDark = useSiteTheme() === "mono";
   const winner = result.winnerId
@@ -37,62 +39,132 @@ export function ResultAnnouncement({
 
   return (
     <motion.div
-      initial={{ y: 10, opacity: 0 }}
+      initial={{ y: 8, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.24 }}
-      className={`w-full max-w-2xl mx-auto border rounded-none px-3 py-2 sm:px-5 sm:py-2.5 backdrop-blur-[3px] ${
+      transition={{ duration: 0.22 }}
+      className={`relative w-fit max-w-full mx-auto border rounded-none backdrop-blur-[4px] ${
+        compact
+          ? "px-2.5 py-1.5"
+          : "px-3.5 py-2 sm:px-5 sm:py-2.5 lg:px-6 lg:py-3"
+      } ${
         isDark
-          ? "bg-black/32 border-[#d4af5e]/50"
-          : "bg-white/36 border-[#9c7426]/45"
+          ? "bg-[#070b14]/78 border-[#d4af5e]/60 shadow-[0_6px_24px_rgba(0,0,0,0.45)]"
+          : "bg-white/72 border-[#9c7426]/55 shadow-[0_6px_20px_rgba(15,23,42,0.12)]"
       }`}
     >
-      <div className="flex flex-row items-center justify-between gap-2.5 sm:gap-3">
+      {/* Subtle luxury corner ticks */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute -top-px -left-px w-1.5 h-1.5 border-t border-l ${
+          isDark ? "border-[#f0cf7b]" : "border-[#9c7426]"
+        }`}
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute -top-px -right-px w-1.5 h-1.5 border-t border-r ${
+          isDark ? "border-[#f0cf7b]" : "border-[#9c7426]"
+        }`}
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute -bottom-px -left-px w-1.5 h-1.5 border-b border-l ${
+          isDark ? "border-[#f0cf7b]" : "border-[#9c7426]"
+        }`}
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute -bottom-px -right-px w-1.5 h-1.5 border-b border-r ${
+          isDark ? "border-[#f0cf7b]" : "border-[#9c7426]"
+        }`}
+      />
+
+      <div
+        className={`flex flex-row items-center ${
+          compact ? "gap-2.5" : "gap-3.5 sm:gap-5 lg:gap-6"
+        }`}
+      >
         <div className="min-w-0">
           {result.isTie ? (
             <>
-              <div className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#ea580c]">
-                Tie • {formatAttributeValue(result.category, result.highestValue)}
+              <div className="flex items-center gap-1 text-[8.5px] sm:text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#ea580c] leading-tight">
+                <Scale className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+                <span>Tie</span>
+                <span className={isDark ? "text-white/25" : "text-[#cbd5e1]"}>•</span>
+                <span className="tabular-nums">
+                  {formatAttributeValue(result.category, result.highestValue)}
+                </span>
               </div>
               <p
-                className={`text-xs sm:text-sm font-bold mt-0.5 leading-tight ${
-                  isDark ? "text-[#f8fafc]" : "text-[#0f172a]"
-                }`}
+                className={`font-bold mt-0.5 leading-tight truncate ${
+                  compact ? "text-[11px]" : "text-xs sm:text-sm"
+                } ${isDark ? "text-[#f8fafc]" : "text-[#0f172a]"}`}
               >
-                {result.potAfter} cards to Central Pot.
+                {result.potAfter} cards to Central Pot
               </p>
             </>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider leading-tight">
+              <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 text-[8.5px] sm:text-[10px] font-extrabold uppercase tracking-[0.14em] leading-tight">
+                <Trophy
+                  className={`w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 ${
+                    isDark ? "text-[#4ade80]" : "text-[#16a34a]"
+                  }`}
+                />
                 <span className={isDark ? "text-[#4ade80]" : "text-[#16a34a]"}>
                   {result.usedSuddenDeath ? "Sudden Death" : "Winner"}
                 </span>
                 <span className={isDark ? "text-white/25" : "text-[#cbd5e1]"}>•</span>
-                <span className={isDark ? "text-[#cbd5e1]" : "text-[#475569]"}>
+                <span className={`tabular-nums ${isDark ? "text-[#cbd5e1]" : "text-[#475569]"}`}>
                   {formatAttributeValue(result.category, result.highestValue)}
                 </span>
                 <span className={isDark ? "text-white/25" : "text-[#cbd5e1]"}>•</span>
-                <span className={isDark ? "text-[#f0cf7b]" : "text-[#0f172a]"}>
+                <span className={`tabular-nums ${isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"}`}>
                   +{result.entries.length + result.potAwarded}
                 </span>
+                {compact && eliminatedNames.length > 0 && (
+                  <>
+                    <span className={isDark ? "text-white/25" : "text-[#cbd5e1]"}>•</span>
+                    <span className="inline-flex items-center gap-0.5 text-[#ef4444]">
+                      <Skull className="w-2.5 h-2.5" />
+                      {eliminatedNames.join(", ")} out
+                    </span>
+                  </>
+                )}
               </div>
               <h3
-                className={`text-xs sm:text-lg font-black truncate mt-0.5 ${
-                  isDark ? "text-[#ffffff]" : "text-[#0f172a]"
-                }`}
+                className={`font-black truncate mt-0.5 leading-tight ${
+                  compact
+                    ? "text-[11px] max-w-[260px]"
+                    : "text-xs sm:text-base lg:text-lg max-w-[360px]"
+                } ${isDark ? "text-[#ffffff]" : "text-[#0f172a]"}`}
               >
-                {winner?.name} ({winnerEntry?.card.name})
+                {winner?.name}{" "}
+                <span
+                  className={`font-semibold ${
+                    isDark ? "text-[#f0cf7b]/85" : "text-[#64748b]"
+                  }`}
+                >
+                  ({winnerEntry?.card.name})
+                </span>
               </h3>
             </>
           )}
 
-          {eliminatedNames.length > 0 && (
+          {!compact && eliminatedNames.length > 0 && (
             <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#ef4444]">
               <Skull className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               {eliminatedNames.join(", ")} out
             </div>
           )}
         </div>
+
+        {/* Hairline divider joining details & action */}
+        <span
+          aria-hidden="true"
+          className={`self-stretch w-px shrink-0 ${
+            isDark ? "bg-[#d4af5e]/30" : "bg-[#9c7426]/30"
+          }`}
+        />
 
         {canNext ? (
           <button
@@ -102,7 +174,11 @@ export function ResultAnnouncement({
                 ? { backgroundColor: "#ffffff", color: "#0f172a" }
                 : { backgroundColor: "#0f172a", color: "#ffffff" }
             }
-            className="shrink-0 px-3 sm:px-5 py-2 sm:py-2.5 text-[10px] sm:text-xs font-extrabold uppercase tracking-widest rounded-none flex items-center justify-center gap-1 sm:gap-1.5 hover:opacity-92 transition cursor-pointer"
+            className={`shrink-0 font-extrabold uppercase tracking-[0.14em] rounded-none flex items-center justify-center gap-1 sm:gap-1.5 hover:opacity-90 active:scale-[0.98] transition cursor-pointer whitespace-nowrap ${
+              compact
+                ? "px-2.5 py-1.5 text-[9.5px]"
+                : "px-3.5 sm:px-5 lg:px-6 py-2 sm:py-2.5 text-[10px] sm:text-xs lg:text-[13px]"
+            }`}
           >
             <span>
               {onlyAIRemaining
@@ -111,11 +187,13 @@ export function ResultAnnouncement({
                 ? "Standings"
                 : "Next"}
             </span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className={compact ? "w-3 h-3" : "w-3.5 h-3.5"} />
           </button>
         ) : (
           <span
-            className={`shrink-0 px-3 py-1.5 border text-[10px] font-bold uppercase tracking-wider rounded-none whitespace-nowrap ${
+            className={`shrink-0 border font-bold uppercase tracking-wider rounded-none whitespace-nowrap ${
+              compact ? "px-2 py-1 text-[9px]" : "px-3 py-1.5 text-[10px]"
+            } ${
               isDark
                 ? "border-[#d4af5e]/45 text-[#f0cf7b]"
                 : "border-[#9c7426]/45 text-[#8a6113]"

@@ -50,8 +50,8 @@ export function CategorySelector({
   if (layout === "bar") {
     return (
       <div
-        className={`w-full max-w-4xl mx-auto border rounded-none backdrop-blur-[3px] transition-colors ${
-          compact ? "px-1.5 py-1" : "p-1.5 sm:p-2 lg:p-3"
+        className={`w-full max-w-4xl lg:max-w-[1060px] mx-auto border rounded-none backdrop-blur-[3px] transition-colors ${
+          compact ? "px-1.5 py-1" : "p-1.5 sm:p-2 lg:px-4 lg:py-3.5"
         } ${
           isDark
             ? "bg-black/38 border-[#d4af5e]/55"
@@ -60,13 +60,15 @@ export function CategorySelector({
       >
         <div
           className={`flex items-center justify-between gap-2 ${
-            compact ? "mb-0.5" : "mb-1 sm:mb-1.5"
+            compact ? "mb-0.5" : "mb-1 sm:mb-1.5 lg:mb-2.5"
           }`}
         >
           <h3
             style={{ fontFamily: "var(--font-orbitron), system-ui, sans-serif" }}
             className={`font-bold uppercase tracking-[0.08em] ${
-              compact ? "text-[8px] leading-tight" : "text-[9px] sm:text-[11px]"
+              compact
+                ? "text-[8px] leading-tight"
+                : "text-[9px] sm:text-[11px] lg:text-[13px]"
             } ${isDark ? "text-[#f7eccb]" : "text-[#0f172a]"}`}
           >
             Select Category
@@ -80,7 +82,7 @@ export function CategorySelector({
             className={`shrink-0 rounded-full font-extrabold uppercase tracking-[0.08em] ${
               compact
                 ? "px-1.5 py-[1px] text-[7px] leading-tight"
-                : "px-2 py-0.5 text-[8px] sm:text-[9px]"
+                : "px-2 py-0.5 lg:px-3 lg:py-1 text-[8px] sm:text-[9px] lg:text-[10px]"
             }`}
           >
             Your Turn
@@ -89,7 +91,7 @@ export function CategorySelector({
 
         <div
           className={`grid grid-cols-7 ${
-            compact ? "gap-1" : "gap-1 sm:gap-1.5 lg:gap-2"
+            compact ? "gap-1" : "gap-1 sm:gap-1.5 lg:gap-2.5"
           }`}
         >
           {ATTRIBUTE_LIST.map((attr) => {
@@ -106,7 +108,7 @@ export function CategorySelector({
                 className={`group flex flex-col items-center justify-center border rounded-none text-center transition-colors cursor-pointer disabled:opacity-50 min-w-0 ${
                   compact
                     ? "gap-0 px-0.5 py-1"
-                    : "gap-0.5 px-1 sm:px-1.5 py-1 sm:py-1.5 lg:py-2"
+                    : "gap-0.5 lg:gap-1 px-1 sm:px-1.5 lg:px-2.5 py-1 sm:py-1.5 lg:py-3"
                 } ${
                   isDark
                     ? "border-[#d4af5e]/35 hover:border-[#f0cf7b] bg-black/40 hover:bg-[#d4af5e]/20"
@@ -117,7 +119,7 @@ export function CategorySelector({
                   className={`font-bold uppercase truncate max-w-full ${
                     compact
                       ? "text-[7px] leading-tight tracking-[0.01em]"
-                      : "text-[7px] sm:text-[9px] lg:text-[10px] tracking-[0.02em] sm:tracking-[0.04em]"
+                      : "text-[7px] sm:text-[9px] lg:text-[11px] tracking-[0.02em] sm:tracking-[0.05em]"
                   } ${isDark ? "text-[#e2e8f0]" : "text-[#334155]"}`}
                 >
                   {attr.label}
@@ -127,7 +129,7 @@ export function CategorySelector({
                   className={`font-extrabold tabular-nums whitespace-nowrap ${
                     compact
                       ? "text-[9px] leading-tight"
-                      : "text-[9px] sm:text-[11px] lg:text-xs"
+                      : "text-[9px] sm:text-[11px] lg:text-[15px]"
                   } ${isDark ? "text-[#ffffff]" : "text-[#0f172a]"}`}
                 >
                   {formatAttributeValue(attr.key, value)}

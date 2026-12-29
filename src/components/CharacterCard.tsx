@@ -1,8 +1,9 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import Image from "next/image";
 import { motion } from "framer-motion";
+import gsap from "gsap";
 import {
   Brain,
   Dumbbell,
@@ -76,6 +77,40 @@ export const CharacterCard = memo(function CharacterCard({
   const isLarge = size === "lg";
   const isRedacted = card.code === "#??";
   const effectiveFaceDown = faceDown || isRedacted;
+  const nameRef = useRef<HTMLHeadingElement | null>(null);
+
+  // Smooth GSAP reveal animation whenever a card flips face-up or swaps to a new character
+  useLayoutEffect(() => {
+    const el = nameRef.current;
+    if (!el || effectiveFaceDown) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      gsap.set(el, { opacity: 1, y: 0, scale: 1 });
+      return;
+    }
+
+    const tween = gsap.fromTo(
+      el,
+      { opacity: 0, y: 9, scale: 0.92, letterSpacing: "0.14em" },
+      {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        letterSpacing: isXSmall ? "0.03em" : isSmall ? "0.04em" : "0.05em",
+        duration: 0.52,
+        delay: 0.14,
+        ease: "power3.out",
+        clearProps: "transform,letterSpacing",
+      }
+    );
+
+    return () => {
+      tween.kill();
+    };
+  }, [effectiveFaceDown, card.id, isXSmall, isSmall]);
 
   const widthClass = isXSmall
     ? "w-full max-w-[136px] sm:max-w-[168px] lg:max-w-[192px]"
@@ -125,11 +160,9 @@ export const CharacterCard = memo(function CharacterCard({
       <motion.div
         animate={{
           rotateY: effectiveFaceDown ? 180 : 0,
-          scale: effectiveFaceDown ? 0.985 : 1,
         }}
         transition={{
           rotateY: { type: "spring", stiffness: 220, damping: 24, mass: 0.9 },
-          scale: { type: "spring", stiffness: 280, damping: 22 },
         }}
         className="relative w-full preserve-3d will-change-transform"
       >
@@ -192,9 +225,61 @@ export const CharacterCard = memo(function CharacterCard({
                   className="w-full h-full"
                 />
               )}
+
+              {/* Focused reveal stat strip overlaid inside the artwork frame so card size NEVER changes on reveal */}
+              {!isRedacted && showOnlyFocused && highlightedAttribute && (() => {
+                const attr = ATTRIBUTE_LIST.find((a) => a.key === highlightedAttribute)!;
+                const rawVal = card.attributes[attr.key];
+                const isWinCard = status === "winner";
+                return (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.22, ease: "easeOut" }}
+                    style={{
+                      borderColor: isWinCard
+                        ? "#e6be58"
+                        : isDark
+                          ? "rgba(212,175,94,0.45)"
+                          : "rgba(15,23,42,0.22)",
+                      backgroundColor: isWinCard
+                        ? isDark
+                          ? "rgba(26,20,6,0.90)"
+                          : "rgba(15,23,42,0.90)"
+                        : isDark
+                          ? "rgba(9,17,32,0.84)"
+                          : "rgba(255,255,255,0.90)",
+                    }}
+                    className={`absolute inset-x-0 bottom-0 z-10 border-t flex items-center justify-between gap-1 backdrop-blur-[4px] ${
+                      isXSmall ? "px-1.5 py-[2px]" : "px-2 sm:px-3 py-1 sm:py-1.5"
+                    }`}
+                  >
+                    <span
+                      style={{
+                        color: isWinCard ? "#fde68a" : isDark ? "#cbd5e1" : "#334155",
+                      }}
+                      className={`min-w-0 font-bold uppercase tracking-[0.06em] truncate leading-tight ${
+                        isXSmall ? "text-[8px] sm:text-[9px]" : "text-[9px] sm:text-[10px]"
+                      }`}
+                    >
+                      {isXSmall || isSmall ? attr.shortLabel : attr.label}
+                    </span>
+                    <span
+                      style={{
+                        color: isWinCard ? "#fff6c2" : isDark ? "#f8fafc" : "#0f172a",
+                      }}
+                      className={`font-black tabular-nums shrink-0 whitespace-nowrap leading-tight ${
+                        isXSmall ? "text-[10px] sm:text-[11px]" : "text-xs sm:text-sm lg:text-base"
+                      }`}
+                    >
+                      {formatAttributeValue(attr.key, rawVal)}
+                    </span>
+                  </motion.div>
+                );
+              })()}
             </div>
 
-            {/* Clean Nameplate — centered when in portrait or reveal focus mode */}
+            {/* Clean Nameplate — larger Cinzel title with smooth GSAP reveal when flipped */}
             <div
               style={{
                 borderColor: isDark ? "rgba(212,175,94,0.3)" : "#e4e4e7",
@@ -202,84 +287,36 @@ export const CharacterCard = memo(function CharacterCard({
               className={
                 compactMode
                   ? isXSmall
-                    ? "pt-1 pb-0.5 text-center"
-                    : "pt-1.5 sm:pt-2.5 pb-0.5 sm:pb-1.5 text-center"
-                  : "pt-1.5 pb-1 border-b"
+                    ? "pt-1.5 pb-1 text-center overflow-hidden"
+                    : "pt-2 sm:pt-3 pb-1 sm:pb-2 text-center overflow-hidden"
+                  : "pt-1.5 pb-1 border-b overflow-hidden"
               }
             >
               <h3
+                ref={nameRef}
                 style={{
                   color: isDark ? "#f7eccb" : "#18181b",
                   fontFamily: compactMode
                     ? "var(--font-cinzel), Georgia, serif"
                     : undefined,
                 }}
-                className={`font-extrabold tracking-tight truncate leading-tight ${
+                className={`font-extrabold truncate leading-tight will-change-transform ${
                   compactMode
                     ? isXSmall
-                      ? "text-[10px] sm:text-xs tracking-[0.02em]"
+                      ? "text-[11px] sm:text-sm lg:text-[15px] tracking-[0.03em]"
                       : isSmall
-                        ? "text-[11px] sm:text-sm tracking-[0.03em]"
-                        : "text-sm sm:text-lg lg:text-xl tracking-[0.04em]"
+                        ? "text-[12px] sm:text-base lg:text-[17px] tracking-[0.04em]"
+                        : "text-base sm:text-xl lg:text-2xl tracking-[0.05em]"
                     : isXSmall || isSmall
-                      ? "text-[12px]"
+                      ? "text-[13px]"
                       : isLarge
-                        ? "text-base sm:text-lg"
-                        : "text-[14px]"
+                        ? "text-lg sm:text-xl"
+                        : "text-[15px]"
                 }`}
               >
                 {card.name}
               </h3>
             </div>
-
-            {/* Single Focused Stat Pill on Reveal Showdown */}
-            {showOnlyFocused && highlightedAttribute && (() => {
-              const attr = ATTRIBUTE_LIST.find((a) => a.key === highlightedAttribute)!;
-              const rawVal = card.attributes[attr.key];
-              const isWinCard = status === "winner";
-              return (
-                <div
-                  style={{
-                    borderColor: isWinCard
-                      ? "#e6be58"
-                      : isDark
-                        ? "rgba(212,175,94,0.35)"
-                        : "#d4d4d8",
-                    backgroundColor: isWinCard
-                      ? isDark
-                        ? "rgba(212,175,94,0.22)"
-                        : "#18181b"
-                      : isDark
-                        ? "rgba(255,255,255,0.06)"
-                        : "#f4f4f5",
-                  }}
-                  className={`mt-0.5 border flex items-center justify-between gap-1 rounded-none ${
-                    isXSmall ? "px-1 py-0.5" : "px-2 sm:px-3 py-1 sm:py-1.5"
-                  }`}
-                >
-                  <span
-                    style={{
-                      color: isWinCard ? "#fde68a" : isDark ? "#cbd5e1" : "#52525b",
-                    }}
-                    className={`min-w-0 font-bold uppercase tracking-[0.06em] truncate ${
-                      isXSmall ? "text-[8px] sm:text-[9px]" : "text-[9px] sm:text-[10px]"
-                    }`}
-                  >
-                    {isXSmall || isSmall ? attr.shortLabel : attr.label}
-                  </span>
-                  <span
-                    style={{
-                      color: isWinCard ? "#fff6c2" : isDark ? "#f8fafc" : "#18181b",
-                    }}
-                    className={`font-black tabular-nums shrink-0 whitespace-nowrap ${
-                      isXSmall ? "text-[10px] sm:text-[11px]" : "text-xs sm:text-sm lg:text-base"
-                    }`}
-                  >
-                    {formatAttributeValue(attr.key, rawVal)}
-                  </span>
-                </div>
-              );
-            })()}
 
             {/* Hairline-ruled 7 Attributes Table (hidden when paired with Select Category or reveal focus) */}
             {!compactMode && (
