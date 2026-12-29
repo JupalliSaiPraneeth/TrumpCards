@@ -195,9 +195,9 @@ export function BattleArena({
       const headerH = window.innerWidth < 640 ? 44 : 52;
       const mainChromeH = 10; // pt-0.5 + pb-1.5 + gap-1
       const scoreboardH = 26;
-      // Constant phase-independent budgets so cards NEVER resize on reveal.
-      // (Focused reveal stat strip overlays inside the artwork frame, adding 0px height.)
-      const potH = state.pot.length > 0 ? 24 : 0;
+      // Constant phase- & pot-independent budgets so cards NEVER resize on reveal or ties.
+      // (Focused reveal stat strip overlays inside the artwork frame, and POT badge sits in GameHeader.)
+      const potH = 0;
       const pillH = 16;
       const trayH = 62; // includes top gap above bar so cards stay clear & never resize
       const bottomGapH = 24; // pb-6 clearance above bottom filigree
@@ -344,9 +344,9 @@ export function BattleArena({
         })}
       </section>
 
-      {/* Central Pot Notice */}
+      {/* Central Pot Notice (hidden on short landscape where header already shows POT badge) */}
       <AnimatePresence>
-        {state.pot.length > 0 && !isRevealPhase && (
+        {!isShortLandscape && state.pot.length > 0 && !isRevealPhase && (
           <motion.div
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
