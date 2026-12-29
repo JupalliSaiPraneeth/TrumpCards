@@ -322,23 +322,13 @@ export function HomeScreen({
               : "bg-[#fffef8]/92 border-[#b8923e] shadow-[0_4px_14px_rgba(15,23,42,0.12)]"
           }`}
         >
-          <span
-            className={`w-1.5 h-1.5 sm:w-2 sm:h-2 border rotate-45 shrink-0 ${
-              isDark ? "border-[#d4af5e] bg-[#091529]" : "border-[#b8923e] bg-[#fffef8]"
-            }`}
-          />
           <p
             className={`text-[9px] sm:text-xs font-bold uppercase tracking-[0.16em] sm:tracking-[0.22em] whitespace-nowrap ${
               isDark ? "text-[#f3e6c2]" : "text-[#1e293b]"
             }`}
           >
-            Doraemon • {CHARACTER_CARDS.length} Character Cards
+            Doraemon • Character Cards
           </p>
-          <span
-            className={`w-1.5 h-1.5 sm:w-2 sm:h-2 border rotate-45 shrink-0 ${
-              isDark ? "border-[#d4af5e] bg-[#091529]" : "border-[#b8923e] bg-[#fffef8]"
-            }`}
-          />
         </div>
 
         <svg

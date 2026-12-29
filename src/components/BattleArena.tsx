@@ -188,27 +188,30 @@ export function BattleArena({
     if (isShortLandscape) {
       const { w: effW, h: effH } = effViewport;
       const gapPx =
-        seatCount <= 2 ? 28 : seatCount === 3 ? 20 : seatCount === 4 ? 14 : 10;
+        seatCount <= 2 ? 48 : seatCount === 3 ? 32 : seatCount === 4 ? 16 : 10;
       const sidePad = 24;
       const availCardW = (effW - sidePad - gapPx * (seatCount - 1)) / seatCount;
 
       const headerH = window.innerWidth < 640 ? 44 : 52;
-      const mainChromeH = 10; // pt-0.5 + pb-1.5 + gap-1
-      const scoreboardH = 26;
+      const mainChromeH = 8; // pt-0.5 + pb-1.5 + gap-1
+      const scoreboardH = 24;
       // Constant phase- & pot-independent budgets so cards NEVER resize on reveal or ties.
       // (Focused reveal stat strip overlays inside the artwork frame, and POT badge sits in GameHeader.)
       const potH = 0;
-      const pillH = 16;
-      const trayH = 62; // includes top gap above bar so cards stay clear & never resize
-      const bottomGapH = 24; // pb-6 clearance above bottom filigree
-      const cardOverheadH = 48; // seat label(14) + gap(2) + card pad(8) + border(2) + name(22)
+      const pillH = 22; // h-5 + mb-0.5 clearance above seat nameplates
+      const trayH = 56; // includes top gap above bar so cards stay clear & never resize
+      const bottomGapH = 22; // pb-5.5 clearance above bottom filigree
+      const cardOverheadH = 44; // seat label(13) + gap(2) + card pad(8) + border(2) + name(19)
 
       const availArtH =
         effH - headerH - mainChromeH - scoreboardH - potH - pillH - trayH - bottomGapH - cardOverheadH;
 
-      let artH = Math.max(66, Math.floor(Math.min(availArtH - 2, 224)));
-      const maxWFromH = Math.floor(artH * 0.84 + 12);
-      const cardW = Math.max(68, Math.floor(Math.min(availCardW, maxWFromH, 200)));
+      let artH = Math.max(66, Math.floor(Math.min(availArtH - 2, 232)));
+      // Give 2–3 player duels slightly wider, bolder cards on wide landscape phones
+      const widthRatio = seatCount <= 2 ? 0.96 : seatCount === 3 ? 0.9 : 0.84;
+      const maxCap = seatCount <= 2 ? 220 : seatCount === 3 ? 196 : 186;
+      const maxWFromH = Math.floor(artH * widthRatio + 16);
+      const cardW = Math.max(68, Math.floor(Math.min(availCardW, maxWFromH, maxCap)));
 
       // If width constrains the card (e.g. 5–6 seats on narrower phones), keep balanced rectangle ratio
       const maxHFromW = Math.floor((cardW - 8) * 1.28);
@@ -219,11 +222,11 @@ export function BattleArena({
         art: `${artH}px`,
         gap:
           seatCount <= 2
-            ? "gap-7"
+            ? "gap-12"
             : seatCount === 3
-              ? "gap-5"
+              ? "gap-8"
               : seatCount === 4
-                ? "gap-3.5"
+                ? "gap-4"
                 : "gap-2.5",
       };
     }
@@ -422,7 +425,7 @@ export function BattleArena({
           >
             {/* Reserved top category pill slot (constant height prevents vertical shift on reveal) */}
             <div
-              className={`shrink-0 flex items-center justify-center ${isShortLandscape ? "h-4" : "h-5 sm:h-6"
+              className={`shrink-0 flex items-center justify-center relative z-30 ${isShortLandscape ? "h-5 mb-0.5" : "h-5 sm:h-6"
                 }`}
             >
               <AnimatePresence mode="wait">
@@ -500,8 +503,9 @@ export function BattleArena({
                       layout
                       transition={{ type: "spring", stiffness: 280, damping: 28 }}
                       key={p.id}
-                      className={`flex flex-col items-center shrink-0 ${isShortLandscape ? "gap-0.5" : "gap-1 sm:gap-1.5"
-                        }`}
+                      className={`relative flex flex-col items-center shrink-0 ${
+                        isWinner || isTied ? "z-20" : "z-0"
+                      } ${isShortLandscape ? "gap-0.5" : "gap-1 sm:gap-1.5"}`}
                     >
                       {/* Fixed player nameplate */}
                       <span

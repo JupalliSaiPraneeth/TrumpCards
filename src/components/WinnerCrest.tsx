@@ -9,14 +9,6 @@ interface WinnerCrestProps {
   size?: "card" | "champion";
 }
 
-const SPARKS = [
-  { x: -38, y: -6, delay: 0, dur: 1.9 },
-  { x: 36, y: -4, delay: 0.45, dur: 2.1 },
-  { x: -20, y: 8, delay: 0.9, dur: 1.7 },
-  { x: 22, y: 10, delay: 1.25, dur: 2.0 },
-  { x: 0, y: -12, delay: 0.65, dur: 1.8 },
-];
-
 /**
  * Displays:
  * - size="card" (round winner): /public/roundwin-clean.png
@@ -115,79 +107,45 @@ export function WinnerCrest({
 
   return (
     <motion.div
-      initial={{ scale: 0.2, y: isChampion ? -24 : -18, rotate: -14, opacity: 0 }}
-      animate={{ scale: 1, y: 0, rotate: 0, opacity: 1 }}
+      initial={{ scale: 0.72, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
       transition={{
-        type: "spring",
-        stiffness: 240,
-        damping: 15,
-        delay: isChampion ? 0.1 : 0.06,
+        duration: 0.38,
+        ease: [0.16, 1, 0.3, 1],
+        delay: 0.08,
       }}
       className={wrapperClass}
-      aria-label="Ultimate Winner Badge"
+      aria-label="Round Winner Badge"
     >
-      {/* Expanding golden shockwave ring on entrance */}
+      {/* Expanding golden shockwave ring on reveal */}
       <motion.span
-        initial={{ scale: 0.4, opacity: 0.9 }}
-        animate={{ scale: isChampion ? 1.85 : 1.55, opacity: 0 }}
-        transition={{ duration: 0.95, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
+        initial={{ scale: 0.55, opacity: 0.85 }}
+        animate={{ scale: 1.5, opacity: 0 }}
+        transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
         className="absolute inset-4 rounded-full border-2 border-[#fde047]"
       />
 
-      {/* Slowly spinning soft golden aura glow */}
-      <motion.span
-        animate={{ rotate: 360 }}
-        transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
+      {/* Static soft golden backlight halo */}
+      <span
         style={{
           background:
-            "conic-gradient(from 0deg, rgba(254,240,138,0.45), transparent 22%, rgba(250,204,21,0.38) 45%, transparent 65%, rgba(254,240,138,0.45))",
+            "radial-gradient(circle, rgba(250,204,21,0.48) 0%, rgba(250,204,21,0.16) 52%, transparent 76%)",
         }}
-        className="absolute inset-0 rounded-full blur-xl opacity-75"
+        className="absolute inset-0 rounded-full blur-lg opacity-80"
       />
 
-      {/* Rising golden spark motes */}
-      {SPARKS.map((s, idx) => (
-        <motion.span
-          key={idx}
-          style={{
-            left: `calc(50% + ${isChampion ? s.x * 1.45 : s.x}px)`,
-            top: `calc(50% + ${isChampion ? s.y * 1.2 : s.y}px)`,
-          }}
-          animate={{
-            y: [0, isChampion ? -34 : -22],
-            opacity: [0, 1, 0],
-            scale: [0.5, 1.25, 0.3],
-          }}
-          transition={{
-            duration: s.dur,
-            delay: s.delay,
-            repeat: Infinity,
-            ease: "easeOut",
-          }}
-          className="absolute w-1.5 h-1.5 rotate-45 bg-[#fef08a] shadow-[0_0_8px_#facc15]"
-        />
-      ))}
-
-      {/* Gentle continuous floating breath on /win.png badge */}
-      <motion.div
-        animate={{
-          y: [0, isChampion ? -8 : -5, 0],
-          rotate: [-2.5, 2.5, -2.5],
-          scale: [1, 1.045, 1],
-        }}
-        transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
-        className="relative w-full h-full drop-shadow-[0_10px_22px_rgba(234,179,8,0.58)]"
-      >
+      {/* Badge firmly anchored to the card corner with zero idle movement */}
+      <div className="relative w-full h-full drop-shadow-[0_6px_14px_rgba(234,179,8,0.5)]">
         <Image
           src={badgeSrc}
           alt={badgeAlt}
           fill
           priority
-          sizes={isChampion ? "200px" : "96px"}
+          sizes="96px"
           className="object-contain select-none pointer-events-none"
           draggable={false}
         />
-      </motion.div>
+      </div>
     </motion.div>
   );
 }

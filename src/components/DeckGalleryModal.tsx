@@ -18,8 +18,9 @@ interface DeckGalleryModalProps {
   onClose: () => void;
 }
 
-interface HoverPreview {
+interface ActivePreview {
   card: CharacterCard;
+  mode: "hover" | "modal";
   left: number;
   top: number;
   side: "left" | "right";
@@ -50,18 +51,19 @@ function canUseDesktopHover(): boolean {
 }
 
 /**
- * Sharp-edged royal Character Deck gallery with smooth GSAP wave reveal
- * and a cinematic desktop-only GSAP floating stats showcase on card hover.
+ * Sharp-edged royal Character Deck gallery with smooth GSAP wave reveal,
+ * desktop GSAP cloud hover showcase, and mobile/tablet tap-to-reveal cloud modal.
  */
 export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previewRef = useRef<HTMLDivElement | null>(null);
+  const scrimRef = useRef<HTMLDivElement | null>(null);
   const isDark = useSiteTheme() === "mono";
-  const [hoverPreview, setHoverPreview] = useState<HoverPreview | null>(null);
+  const [preview, setPreview] = useState<ActivePreview | null>(null);
 
   const handleClose = useCallback(() => {
-    setHoverPreview(null);
+    setPreview(null);
     onClose();
   }, [onClose]);
 
@@ -82,10 +84,15 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
       const rawTop = rect.top + rect.height / 2 - PREVIEW_EST_HEIGHT / 2;
       const top = Math.max(16, Math.min(rawTop, vh - PREVIEW_EST_HEIGHT - 16));
 
-      setHoverPreview({ card, left, top, side });
+      setPreview({ card, mode: "hover", left, top, side });
     },
     []
   );
+
+  const handleCardClick = useCallback((card: CharacterCard) => {
+    if (canUseDesktopHover()) return;
+    setPreview({ card, mode: "modal", left: 0, top: 0, side: "right" });
+  }, []);
 
   // Modal open wave reveal
   useLayoutEffect(() => {
@@ -165,9 +172,10 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
     };
   }, [open, handleClose]);
 
-  // Cinematic bouncy cloud GSAP animation for the floating stats showcase on hover
-  const activeCardId = hoverPreview?.card.id ?? null;
-  const activeSide = hoverPreview?.side ?? "right";
+  // Cinematic bouncy cloud GSAP animation for hover (desktop) & tap modal (mobile/tablet)
+  const activeCardId = preview?.card.id ?? null;
+  const activeMode = preview?.mode ?? "hover";
+  const activeSide = preview?.side ?? "right";
 
   useLayoutEffect(() => {
     if (!activeCardId || !previewRef.current) return;
@@ -179,15 +187,16 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
     const ctx = gsap.context(() => {
       if (prefersReduced) return;
 
-      const xOffset = activeSide === "right" ? -24 : 24;
+      const xOffset =
+        activeMode === "modal" ? 0 : activeSide === "right" ? -24 : 24;
       const tl = gsap.timeline({ defaults: { ease: "back.out(1.6)" } });
 
       gsap.set(previewRef.current, {
         opacity: 0,
         x: xOffset,
-        y: 12,
-        scale: 0.78,
-        rotate: activeSide === "right" ? -3 : 3,
+        y: activeMode === "modal" ? 18 : 12,
+        scale: activeMode === "modal" ? 0.84 : 0.78,
+        rotate: activeMode === "modal" ? 0 : activeSide === "right" ? -3 : 3,
       });
       gsap.set(".preview-cloud-stage", { scale: 0.9, y: 8 });
       gsap.set(".preview-art-zoom", { scale: 1.14 });
@@ -196,8 +205,14 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
       gsap.set(".preview-sparkle", { opacity: 0, scale: 0, rotate: -45 });
       gsap.set(".preview-puff", { opacity: 0, scale: 0 });
       gsap.set(".preview-thought-dot", { opacity: 0, scale: 0 });
-      gsap.set(".preview-stat-row", { opacity: 0, x: -10 });
+      gsap.set(".preview-stat-row", { opacity: 0, x: -8 });
       gsap.set(".preview-stat-bar", { scaleX: 0, transformOrigin: "left center" });
+      gsap.set(".preview-stat-dot", { opacity: 0, scale: 0 });
+
+      if (activeMode === "modal" && scrimRef.current) {
+        gsap.set(scrimRef.current, { opacity: 0 });
+        tl.to(scrimRef.current, { opacity: 1, duration: 0.28, ease: "power2.out" }, 0);
+      }
 
       tl.to(previewRef.current, {
         opacity: 1,
@@ -254,21 +269,32 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
           {
             opacity: 1,
             x: 0,
-            duration: 0.26,
-            stagger: 0.032,
-            ease: "power2.out",
+            duration: 0.32,
+            stagger: 0.04,
+            ease: "power3.out",
           },
-          0.14
+          0.12
         )
         .to(
           ".preview-stat-bar",
           {
             scaleX: 1,
-            duration: 0.5,
-            stagger: 0.032,
-            ease: "expo.out",
+            duration: 0.72,
+            stagger: 0.045,
+            ease: "power4.out",
           },
-          0.18
+          0.16
+        )
+        .to(
+          ".preview-stat-dot",
+          {
+            opacity: 1,
+            scale: 1,
+            duration: 0.28,
+            stagger: 0.045,
+            ease: "back.out(2)",
+          },
+          0.42
         );
 
       // Gentle joyful floating bob on the cloud portrait
@@ -314,7 +340,7 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
     }, previewRef);
 
     return () => ctx.revert();
-  }, [activeCardId, activeSide]);
+  }, [activeCardId, activeMode, activeSide]);
 
   if (!open) return null;
 
@@ -327,7 +353,7 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
       <div
         ref={panelRef}
         onClick={(e) => e.stopPropagation()}
-        onScroll={() => setHoverPreview(null)}
+        onScroll={() => setPreview((cur) => (cur?.mode === "hover" ? null : cur))}
         className={`relative w-full max-w-6xl max-h-[88vh] overflow-y-auto border p-4 sm:p-7 rounded-none shadow-[0_24px_60px_rgba(0,0,0,0.45)] ${
           isDark
             ? "bg-[#0b1629] border-[#d4af5e]/75"
@@ -352,6 +378,7 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
             >
               Sharp-edged collectible cards with balanced attributes
               <span className="hidden lg:inline"> • Hover any card to inspect stats</span>
+              <span className="lg:hidden"> • Tap any card to inspect stats</span>
             </p>
           </div>
           <button
@@ -372,21 +399,31 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
 
         {/* Clean Portrait Grid (image + name only; stationary outer wrapper prevents hover jitter) */}
         <div
-          onMouseLeave={() => setHoverPreview(null)}
+          onMouseLeave={() => setPreview((cur) => (cur?.mode === "hover" ? null : cur))}
           className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"
         >
           {CHARACTER_CARDS.map((card) => {
-            const isHovered = hoverPreview?.card.id === card.id;
+            const isHighlighted = preview?.card.id === card.id;
             return (
               <div
                 key={card.id}
+                role="button"
+                tabIndex={0}
                 onMouseEnter={(e) => handleCardEnter(card, e.currentTarget)}
-                className="deck-card group"
+                onClick={() => handleCardClick(card)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleCardClick(card);
+                  }
+                }}
+                aria-label={`Inspect ${card.name} stats`}
+                className="deck-card group cursor-pointer lg:cursor-default focus:outline-none"
               >
                 <div
                   style={{ backgroundColor: isDark ? "#0f1a2e" : "#ffffff" }}
-                  className={`border rounded-none overflow-hidden group-hover:-translate-y-1 transition-[transform,border-color,box-shadow] duration-200 ease-out flex flex-col ${
-                    isHovered
+                  className={`border rounded-none overflow-hidden group-hover:-translate-y-1 active:scale-[0.98] transition-[transform,border-color,box-shadow] duration-200 ease-out flex flex-col ${
+                    isHighlighted
                       ? isDark
                         ? "border-[#f0cf7b] shadow-[0_0_24px_rgba(240,207,123,0.38),0_12px_28px_rgba(0,0,0,0.55)]"
                         : "border-[#8a6113] shadow-[0_0_22px_rgba(184,146,62,0.32),0_12px_24px_rgba(15,23,42,0.16)]"
@@ -430,38 +467,85 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
         </div>
       </div>
 
-      {/* Desktop/Laptop Dreamy Cloud Hover Stats Showcase (pointer-events-none prevents hover stealing) */}
-      {hoverPreview && (
-        <div
-          ref={previewRef}
-          key={hoverPreview.card.id}
-          style={{
-            left: `${hoverPreview.left}px`,
-            top: `${hoverPreview.top}px`,
-            width: `${PREVIEW_WIDTH}px`,
-          }}
-          className="hidden lg:flex fixed z-[110] pointer-events-none flex-col items-center overflow-visible"
-          aria-hidden="true"
-        >
-          {/* Playful thought-bubble trail dots pointing toward the hovered card */}
-          <span
-            className={`preview-thought-dot absolute top-[128px] w-3.5 h-3.5 rounded-full border-2 ${
-              hoverPreview.side === "right" ? "-left-3" : "-right-3"
-            } ${
-              isDark
-                ? "bg-[#112445] border-[#f0cf7b]"
-                : "bg-white border-[#7dd3fc] shadow-sm"
-            }`}
-          />
-          <span
-            className={`preview-thought-dot absolute top-[146px] w-2.5 h-2.5 rounded-full border-2 ${
-              hoverPreview.side === "right" ? "-left-6" : "-right-6"
-            } ${
-              isDark
-                ? "bg-[#112445] border-[#f0cf7b]"
-                : "bg-white border-[#7dd3fc] shadow-sm"
-            }`}
-          />
+      {/* Dreamy Cloud Stats Showcase: desktop hover side-card OR mobile/tablet centered tap modal */}
+      {preview && (
+        <>
+          {/* Mobile/tablet tap backdrop scrim (tap outside to dismiss) */}
+          {preview.mode === "modal" && (
+            <div
+              ref={scrimRef}
+              onClick={(e) => {
+                e.stopPropagation();
+                setPreview(null);
+              }}
+              className="fixed inset-0 z-[108] bg-black/68 backdrop-blur-[3px]"
+              aria-hidden="true"
+            />
+          )}
+
+          <div
+            ref={previewRef}
+            key={`${preview.mode}-${preview.card.id}`}
+            onClick={(e) => e.stopPropagation()}
+            style={
+              preview.mode === "hover"
+                ? {
+                    left: `${preview.left}px`,
+                    top: `${preview.top}px`,
+                    width: `${PREVIEW_WIDTH}px`,
+                  }
+                : {
+                    width: "min(368px, calc(100vw - 28px))",
+                  }
+            }
+            className={
+              preview.mode === "hover"
+                ? "hidden lg:flex fixed z-[110] pointer-events-none flex-col items-center overflow-visible"
+                : "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[110] flex flex-col items-center overflow-visible max-h-[92dvh]"
+            }
+            role={preview.mode === "modal" ? "dialog" : undefined}
+            aria-modal={preview.mode === "modal" ? true : undefined}
+            aria-hidden={preview.mode === "hover" ? true : undefined}
+          >
+            {/* Mobile/tablet close button */}
+            {preview.mode === "modal" && (
+              <button
+                type="button"
+                onClick={() => setPreview(null)}
+                aria-label="Close character details"
+                className={`absolute -top-2 right-1 z-30 w-8 h-8 rounded-full border-2 flex items-center justify-center shadow-lg cursor-pointer transition-transform active:scale-95 ${
+                  isDark
+                    ? "bg-[#091529] border-[#f0cf7b] text-[#f0cf7b]"
+                    : "bg-white border-[#7dd3fc] text-[#0c4a6e]"
+                }`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+
+            {/* Playful thought-bubble trail dots (desktop hover pointing toward hovered card) */}
+            {preview.mode === "hover" && (
+              <>
+                <span
+                  className={`preview-thought-dot absolute top-[128px] w-3.5 h-3.5 rounded-full border-2 ${
+                    preview.side === "right" ? "-left-3" : "-right-3"
+                  } ${
+                    isDark
+                      ? "bg-[#112445] border-[#f0cf7b]"
+                      : "bg-white border-[#7dd3fc] shadow-sm"
+                  }`}
+                />
+                <span
+                  className={`preview-thought-dot absolute top-[146px] w-2.5 h-2.5 rounded-full border-2 ${
+                    preview.side === "right" ? "-left-6" : "-right-6"
+                  } ${
+                    isDark
+                      ? "bg-[#112445] border-[#f0cf7b]"
+                      : "bg-white border-[#7dd3fc] shadow-sm"
+                  }`}
+                />
+              </>
+            )}
 
           {/* Puffy Floating Cloud Portrait Frame */}
           <div className="preview-cloud-float relative w-full aspect-[16/11] -mb-5 z-10 overflow-visible">
@@ -517,15 +601,15 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
               <div
                 style={{
                   clipPath: "url(#doraemon-cloud-clip)",
-                  background: hoverPreview.card.artBg,
+                  background: preview.card.artBg,
                 }}
                 className="relative w-full h-full overflow-hidden"
               >
                 <div className="preview-art-zoom w-full h-full will-change-transform">
                   <CharacterArt
-                    characterId={hoverPreview.card.id}
-                    imageUrl={hoverPreview.card.imageUrl}
-                    alt={hoverPreview.card.name}
+                    characterId={preview.card.id}
+                    imageUrl={preview.card.imageUrl}
+                    alt={preview.card.name}
                     className="w-full h-full"
                   />
                 </div>
@@ -553,7 +637,7 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
                       : "bg-white/95 border-[#7dd3fc] text-[#0c4a6e]"
                   }`}
                 >
-                  {hoverPreview.card.name}
+                  {preview.card.name}
                 </h3>
               </div>
             </div>
@@ -593,18 +677,18 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
                 isDark ? "text-[#f0e2bd]" : "text-[#0369a1]"
               }`}
             >
-              {hoverPreview.card.tagline}
+              {preview.card.tagline}
             </p>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               {ATTRIBUTE_LIST.map((attr) => {
-                const rawVal = hoverPreview.card.attributes[attr.key];
+                const rawVal = preview.card.attributes[attr.key];
                 const pct = normalizeAttributeValue(attr.key, rawVal);
 
                 return (
                   <div
                     key={attr.key}
-                    className="preview-stat-row flex items-center gap-2"
+                    className="preview-stat-row flex items-center gap-2.5"
                   >
                     <span
                       className={`w-[82px] shrink-0 text-[10px] font-extrabold uppercase tracking-[0.06em] ${
@@ -615,8 +699,8 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
                     </span>
 
                     <div
-                      className={`flex-1 h-[7px] rounded-full overflow-hidden ${
-                        isDark ? "bg-white/12" : "bg-[#e0f2fe]"
+                      className={`relative flex-1 h-[2px] rounded-full ${
+                        isDark ? "bg-white/14" : "bg-[#cbd5e1]/80"
                       }`}
                     >
                       <div
@@ -626,6 +710,20 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
                           background: isDark
                             ? "linear-gradient(90deg, #f59e0b 0%, #fde047 55%, #38bdf8 100%)"
                             : "linear-gradient(90deg, #0ea5e9 0%, #38bdf8 55%, #f59e0b 100%)",
+                          boxShadow: isDark
+                            ? "0 0 6px rgba(56,189,248,0.45)"
+                            : "0 0 5px rgba(14,165,233,0.35)",
+                        }}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="preview-stat-dot pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full"
+                        style={{
+                          left: `${pct}%`,
+                          backgroundColor: isDark ? "#7dd3fc" : "#0284c7",
+                          boxShadow: isDark
+                            ? "0 0 8px rgba(125,211,252,0.9)"
+                            : "0 0 6px rgba(2,132,199,0.65)",
                         }}
                       />
                     </div>
@@ -642,7 +740,8 @@ export function DeckGalleryModal({ open, onClose }: DeckGalleryModalProps) {
               })}
             </div>
           </div>
-        </div>
+          </div>
+        </>
       )}
     </div>
   );

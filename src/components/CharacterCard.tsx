@@ -166,12 +166,6 @@ export const CharacterCard = memo(function CharacterCard({
         }}
         className="relative w-full preserve-3d will-change-transform"
       >
-        {/* Animated roundwin.png / Tie Crest (unclipped above card edge) */}
-        {status === "winner" && !effectiveFaceDown && (
-          <WinnerCrest variant="winner" size="card" />
-        )}
-        {status === "tie" && !effectiveFaceDown && <WinnerCrest variant="tie" />}
-
         {/* FRONT FACE — keep 3D backface plane free of overflow-hidden / opacity / filter so WebKit & Chrome never bleed through */}
         <div
           style={{
@@ -448,6 +442,24 @@ export const CharacterCard = memo(function CharacterCard({
         >
           <CardBackDesign compact={isSmall} />
         </div>
+
+        {/* Animated roundwin.png / Tie Crest raised in front of the front face in 3D space */}
+        {(status === "winner" || status === "tie") && !effectiveFaceDown && (
+          <div
+            style={{
+              transform: "translateZ(4px)",
+              backfaceVisibility: "hidden",
+              WebkitBackfaceVisibility: "hidden",
+            }}
+            className="pointer-events-none absolute inset-0 z-30 backface-hidden"
+          >
+            {status === "winner" ? (
+              <WinnerCrest variant="winner" size="card" />
+            ) : (
+              <WinnerCrest variant="tie" />
+            )}
+          </div>
+        )}
       </motion.div>
     </div>
   );
