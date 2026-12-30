@@ -42,7 +42,7 @@ const LIGHT_ICON_BTN =
   "text-[#1e293b] hover:text-[#0f172a] border border-[#9c7426]/45 " +
   "bg-white/32 hover:bg-white/55 backdrop-blur-[3px] transition-colors";
 
-/** Minimal header: hamburger menu on mobile (< sm), inline controls on tablet/desktop. */
+/** Minimal header: hamburger menu on mobile (portrait & landscape), inline controls on tablet/desktop. */
 export function GameHeader({
   screen,
   round,
@@ -110,7 +110,7 @@ export function GameHeader({
           <>
             <button
               onClick={onGoHome}
-              className={`hidden sm:flex px-3 lg:px-3.5 py-2 lg:py-2.5 text-xs lg:text-[13px] font-bold uppercase tracking-wider rounded-none items-center gap-1.5 cursor-pointer border transition-colors backdrop-blur-[3px] ${
+              className={`header-desktop-only px-3 lg:px-3.5 py-2 lg:py-2.5 text-xs lg:text-[13px] font-bold uppercase tracking-wider rounded-none items-center gap-1.5 cursor-pointer border -mr-px transition-colors backdrop-blur-[3px] ${
                 isDark
                   ? "bg-black/28 hover:bg-black/48 text-[#f4e7c3] border-[#d4af5e]/50"
                   : "bg-white/32 hover:bg-white/55 text-[#1e293b] border-[#9c7426]/45"
@@ -123,7 +123,7 @@ export function GameHeader({
 
             {screen === "battle" && (
               <div
-                className={`border sm:border-l-0 px-2.5 sm:px-3 lg:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-[11px] sm:text-xs lg:text-[13px] font-extrabold flex items-center gap-1.5 sm:gap-2 rounded-none tabular-nums backdrop-blur-[3px] ${
+                className={`border px-2.5 sm:px-3 lg:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-[11px] sm:text-xs lg:text-[13px] font-extrabold flex items-center gap-1.5 sm:gap-2 rounded-none tabular-nums backdrop-blur-[3px] ${
                   isDark
                     ? "bg-black/28 border-[#d4af5e]/50 text-[#f7eccb]"
                     : "bg-white/32 border-[#9c7426]/45 text-[#0f172a]"
@@ -145,7 +145,7 @@ export function GameHeader({
             {screen === "battle" && onRestart && (
               <button
                 onClick={onRestart}
-                className={`hidden sm:flex border border-l-0 px-3 lg:px-3.5 py-2 lg:py-2.5 text-xs lg:text-[13px] font-bold rounded-none items-center gap-1.5 cursor-pointer transition-colors backdrop-blur-[3px] ${
+                className={`header-desktop-only border border-l-0 px-3 lg:px-3.5 py-2 lg:py-2.5 text-xs lg:text-[13px] font-bold rounded-none items-center gap-1.5 cursor-pointer transition-colors backdrop-blur-[3px] ${
                   isDark
                     ? "bg-black/28 hover:bg-black/48 border-[#d4af5e]/50 text-[#f4e7c3]"
                     : "bg-white/32 hover:bg-white/55 border-[#9c7426]/45 text-[#1e293b]"
@@ -168,18 +168,18 @@ export function GameHeader({
                 title="View your cards in order"
               >
                 <Layers className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">{myCardsLabel ?? `My Cards (${myCardsCount})`}</span>
-                <span className="sm:hidden">{myCardsCount}</span>
+                <span className="header-desktop-only">{myCardsLabel ?? `My Cards (${myCardsCount})`}</span>
+                <span className="header-mobile-only">{myCardsCount}</span>
               </button>
             )}
           </>
         )}
       </div>
 
-      {/* Right slot: inline controls on sm+, single Hamburger menu on mobile (< sm) */}
+      {/* Right slot: inline controls on tablet/desktop, Hamburger menu on all mobile (portrait & landscape) */}
       <div className="pointer-events-auto relative" ref={menuRef}>
         {/* Desktop / Tablet inline controls */}
-        <div className="hidden sm:inline-flex items-stretch gap-2">
+        <div className="header-desktop-only items-stretch gap-2">
           <button
             onClick={onToggleTheme}
             className={utilBtn}
@@ -227,7 +227,7 @@ export function GameHeader({
         {/* Mobile Hamburger Trigger */}
         <button
           onClick={() => setMenuOpen((v) => !v)}
-          className={`sm:hidden ${utilBtn} p-2`}
+          className={`header-mobile-only ${utilBtn} p-2`}
           aria-expanded={menuOpen}
           aria-label={menuOpen ? "Close menu" : "Open menu"}
         >
@@ -246,7 +246,7 @@ export function GameHeader({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.96 }}
               transition={{ duration: 0.16, ease: "easeOut" }}
-              className={`sm:hidden absolute right-0 mt-1.5 w-48 border rounded-none shadow-[0_14px_34px_rgba(0,0,0,0.28)] divide-y backdrop-blur-md overflow-hidden ${
+              className={`header-mobile-block absolute right-0 mt-1.5 w-48 border rounded-none shadow-[0_14px_34px_rgba(0,0,0,0.28)] divide-y backdrop-blur-md overflow-hidden ${
                 isDark
                   ? "bg-[#091529]/96 border-[#d4af5e]/75 divide-[#d4af5e]/20"
                   : "bg-white/98 border-[#cbd5e1] divide-[#e2e8f0]"

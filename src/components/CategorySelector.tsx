@@ -27,7 +27,7 @@ const ATTR_ICONS: Record<AttributeKey, React.ComponentType<{ className?: string 
 interface CategorySelectorProps {
   card: CharacterCard;
   disabled?: boolean;
-  layout?: "panel" | "bar";
+  layout?: "panel" | "bar" | "duel";
   compact?: boolean;
   onSelect: (key: AttributeKey) => void;
 }
@@ -36,7 +36,8 @@ interface CategorySelectorProps {
  * Theme-aware monochrome esports category selector:
  * Orbitron display header, crisp "YOUR TURN" pill, monochrome icons, no color bars.
  * - layout="panel": standard vertical panel (3–6 player matches)
- * - layout="bar": compact translucent horizontal bar beneath fixed 2-player duel cards
+ * - layout="bar": compact translucent horizontal bar beneath cards
+ * - layout="duel": full-height center column for 2-player mobile landscape duels
  */
 export function CategorySelector({
   card,
@@ -46,6 +47,115 @@ export function CategorySelector({
   onSelect,
 }: CategorySelectorProps) {
   const isDark = useSiteTheme() === "mono";
+
+  if (layout === "duel") {
+    return (
+      <div
+        className={`relative w-full h-full border rounded-none px-2 py-1.5 backdrop-blur-[4px] flex flex-col justify-between transition-colors ${
+          isDark
+            ? "bg-[#070b14]/78 border-[#d4af5e]/60 shadow-[0_10px_28px_rgba(0,0,0,0.45)]"
+            : "bg-white/74 border-[#9c7426]/55 shadow-[0_8px_22px_rgba(15,23,42,0.12)]"
+        }`}
+      >
+        {/* Subtle luxury corner ticks */}
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -top-px -left-px w-1.5 h-1.5 border-t border-l ${
+            isDark ? "border-[#f0cf7b]" : "border-[#9c7426]"
+          }`}
+        />
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -top-px -right-px w-1.5 h-1.5 border-t border-r ${
+            isDark ? "border-[#f0cf7b]" : "border-[#9c7426]"
+          }`}
+        />
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -bottom-px -left-px w-1.5 h-1.5 border-b border-l ${
+            isDark ? "border-[#f0cf7b]" : "border-[#9c7426]"
+          }`}
+        />
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -bottom-px -right-px w-1.5 h-1.5 border-b border-r ${
+            isDark ? "border-[#f0cf7b]" : "border-[#9c7426]"
+          }`}
+        />
+
+        {/* Compact Header */}
+        <div
+          className={`shrink-0 flex items-center justify-between gap-1 pb-1 mb-1 border-b ${
+            isDark ? "border-[#d4af5e]/25" : "border-[#9c7426]/25"
+          }`}
+        >
+          <h3
+            style={{ fontFamily: "var(--font-orbitron), system-ui, sans-serif" }}
+            className={`text-[8px] font-bold uppercase tracking-[0.06em] truncate ${
+              isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
+            }`}
+          >
+            Category
+          </h3>
+          <span
+            style={
+              isDark
+                ? { backgroundColor: "#f0cf7b", color: "#091326" }
+                : { backgroundColor: "#0f172a", color: "#fef9e7" }
+            }
+            className="shrink-0 px-1.5 py-[1px] rounded-full text-[7px] font-extrabold uppercase tracking-[0.06em] leading-tight"
+          >
+            Your Turn
+          </span>
+        </div>
+
+        {/* 7 Full-Width Adaptive Rows (zero scroll, zero truncation in normal & fullscreen) */}
+        <div className="flex-1 min-h-0 flex flex-col justify-between gap-[3px]">
+          {ATTRIBUTE_LIST.map((attr) => {
+            const Icon = ATTR_ICONS[attr.key];
+            const value = card.attributes[attr.key];
+
+            return (
+              <motion.button
+                key={attr.key}
+                type="button"
+                disabled={disabled}
+                whileTap={disabled ? {} : { scale: 0.97 }}
+                onClick={() => onSelect(attr.key)}
+                className={`flex-1 min-h-0 w-full flex items-center justify-between gap-1 px-2 border rounded-none text-left transition-colors cursor-pointer disabled:opacity-50 ${
+                  isDark
+                    ? "border-[#d4af5e]/30 hover:border-[#f0cf7b] bg-black/38 active:bg-[#d4af5e]/22"
+                    : "border-[#9c7426]/35 hover:border-[#0f172a] bg-white/60 active:bg-white/95"
+                }`}
+              >
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <Icon
+                    className={`w-2.5 h-2.5 shrink-0 ${
+                      isDark ? "text-[#f0cf7b]/85" : "text-[#8a6113]"
+                    }`}
+                  />
+                  <span
+                    className={`text-[9px] font-bold uppercase tracking-[0.04em] truncate leading-none ${
+                      isDark ? "text-[#e2e8f0]" : "text-[#1e293b]"
+                    }`}
+                  >
+                    {attr.label}
+                  </span>
+                </span>
+                <span
+                  className={`text-[10px] font-black tabular-nums shrink-0 whitespace-nowrap leading-none ${
+                    isDark ? "text-[#fff6d6]" : "text-[#0f172a]"
+                  }`}
+                >
+                  {formatAttributeValue(attr.key, value)}
+                </span>
+              </motion.button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   if (layout === "bar") {
     return (

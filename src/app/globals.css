@@ -69,6 +69,28 @@ html[data-theme="mono"] body {
   }
 }
 
+/* Mobile header switch: hamburger menu on narrow phones (<640px) AND short landscape phones (<=520px) */
+.header-desktop-only {
+  display: inline-flex;
+}
+.header-mobile-only {
+  display: none;
+}
+.header-mobile-block {
+  display: none;
+}
+@media (max-width: 639px), (max-height: 520px) {
+  .header-desktop-only {
+    display: none !important;
+  }
+  .header-mobile-only {
+    display: inline-flex !important;
+  }
+  .header-mobile-block {
+    display: block !important;
+  }
+}
+
 /* Compact vertical scaling on genuinely short landscape viewports */
 @media (max-height: 520px) {
   .landscape-deck-stage {

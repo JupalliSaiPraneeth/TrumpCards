@@ -61,18 +61,22 @@ export function BattleArena({
   const [isMobileView, setIsMobileView] = useState(false);
   const [isDesktopView, setIsDesktopView] = useState(false);
   const [isShortLandscape, setIsShortLandscape] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [effViewport, setEffViewport] = useState({ w: 800, h: 390 });
 
   useEffect(() => {
     const sync = () => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vv = window.visualViewport;
+      const vw = vv ? Math.round(vv.width) : window.innerWidth;
+      const vh = vv ? Math.round(vv.height) : window.innerHeight;
       // When CSS auto-rotates mobile/tablet portrait (< 1024px & portrait) into landscape,
       // effective canvas width & height swap!
       const isCssRotated = vh > vw && vw < 1024;
       const effW = isCssRotated ? vh : vw;
       const effH = isCssRotated ? vw : vh;
 
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      setIsFullscreen(Boolean(doc.fullscreenElement || doc.webkitFullscreenElement));
       setIsMobileView(effW < 768 || effH <= 520);
       setIsDesktopView(effW >= 1024);
       setIsShortLandscape(effH <= 520);
@@ -81,9 +85,15 @@ export function BattleArena({
     sync();
     window.addEventListener("resize", sync);
     window.addEventListener("orientationchange", sync);
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("webkitfullscreenchange", sync);
+    window.visualViewport?.addEventListener("resize", sync);
     return () => {
       window.removeEventListener("resize", sync);
       window.removeEventListener("orientationchange", sync);
+      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("webkitfullscreenchange", sync);
+      window.visualViewport?.removeEventListener("resize", sync);
     };
   }, []);
 
@@ -179,6 +189,36 @@ export function BattleArena({
     Boolean(state.playedCards[p.id] ?? p.deck[0])
   );
   const seatCount = Math.max(1, visiblePlayers.length);
+  // Dedicated 2-player mobile landscape duel stage:
+  // [BIG P1 CARD] [CENTER VS / FULL CATEGORY / RESULT PANEL] [BIG P2 CARD]
+  const isMobileDuel = isShortLandscape && playerCount === 2;
+
+  const duelDims = (() => {
+    const { w: effW, h: effH } = effViewport;
+    const headerH = effH <= 460 ? 44 : 48;
+    const scoreboardH = 24;
+    const mainChromeH = 10;
+    // Generous bottom filigree clearance in both normal & fullscreen modes
+    const bottomSafeH = isFullscreen ? 36 : 32;
+    const sidePad = isFullscreen ? 36 : 28;
+    const stageH = Math.max(180, effH - headerH - scoreboardH - mainChromeH - bottomSafeH);
+    const centerW = Math.max(166, Math.min(242, Math.floor(effW * 0.29)));
+    const gapPx = effW < 700 ? 12 : 18;
+    const availCardW = (effW - sidePad - centerW - gapPx * 2) / 2;
+    // Seat label(16) + card padding(12) + art border(2) + nameplate(24) = 54
+    const availArtH = Math.max(96, stageH - 54);
+    const maxWFromH = Math.floor(availArtH * 0.78 + 14);
+    const cardW = Math.max(114, Math.floor(Math.min(availCardW, maxWFromH, 232)));
+    const artH = Math.max(96, Math.min(availArtH, Math.floor((cardW - 10) * 1.3)));
+
+    return {
+      cardW: `${cardW}px`,
+      artH: `${artH}px`,
+      centerW: `${centerW}px`,
+      stageH: `${Math.min(stageH, artH + 54)}px`,
+      gap: effW < 700 ? "gap-3" : "gap-[18px]",
+    };
+  })();
 
   // Responsive card dimensions that scale cleanly based on remaining active seats (2 → 6)
   const getSeatDimensions = () => {
@@ -192,7 +232,7 @@ export function BattleArena({
       const sidePad = 24;
       const availCardW = (effW - sidePad - gapPx * (seatCount - 1)) / seatCount;
 
-      const headerH = window.innerWidth < 640 ? 44 : 52;
+      const headerH = effH <= 460 ? 44 : 48;
       const mainChromeH = 8; // pt-0.5 + pb-1.5 + gap-1
       const scoreboardH = 24;
       // Constant phase- & pot-independent budgets so cards NEVER resize on reveal or ties.
@@ -303,11 +343,234 @@ export function BattleArena({
   };
 
   const seatDims = getSeatDimensions();
-  const seatCardSize: "xs" | "sm" =
-    isShortLandscape || seatCount >= 5 || (!isDesktopView && seatCount >= 3)
+  const seatCardSize: "xs" | "sm" = isMobileDuel
+    ? "sm"
+    : isShortLandscape || seatCount >= 5 || (!isDesktopView && seatCount >= 3)
       ? "xs"
       : "sm";
   const showDepthLayers = seatCount <= 4 || isDesktopView;
+
+  const renderSeatCard = (
+    p: (typeof state.players)[number],
+    widthOverride?: string,
+    artOverride?: string
+  ) => {
+    const isTurn = p.id === activePlayer?.id;
+    const played = state.playedCards[p.id];
+    const slotCard = (played ?? p.deck[0])!;
+    const remainingCount = p.deck.length + (played ? 1 : 0);
+
+    // In online mode, only the local viewer sees their own card before reveal.
+    const isLocalControl = !localPlayerId || activePlayer?.id === localPlayerId;
+    const isFaceUp =
+      (isRevealPhase && Boolean(played)) ||
+      ((state.phase === "choosing" || isCountdownPhase) && isTurn && isLocalControl);
+
+    const canTap =
+      isTurn &&
+      state.phase === "turn_intro" &&
+      !p.isAI &&
+      (!localPlayerId || p.id === localPlayerId);
+
+    const isWinner = isRevealPhase && state.lastResult?.winnerId === p.id;
+    const isTied =
+      isRevealPhase &&
+      Boolean(state.lastResult?.isTie) &&
+      state.lastResult?.tiedPlayerIds.includes(p.id);
+    const status = isWinner
+      ? "winner"
+      : isTied
+        ? "tie"
+        : isRevealPhase && state.lastResult?.winnerId
+          ? "loser"
+          : "neutral";
+
+    const layers = showDepthLayers
+      ? Math.min(3, Math.max(0, Math.floor(remainingCount / 4)))
+      : 0;
+
+    const showHighlightRing =
+      isTurn &&
+      (state.phase === "turn_intro" ||
+        state.phase === "ai_thinking" ||
+        state.phase === "choosing") &&
+      !isRevealPhase;
+
+    // Shade all non-turn cards until reveal so the active card to tap is unmistakable
+    const isInactiveShaded = !isTurn && !isRevealPhase;
+
+    return (
+      <motion.div
+        layout={!isMobileDuel}
+        transition={{ type: "spring", stiffness: 280, damping: 28 }}
+        key={p.id}
+        className={`relative flex flex-col items-center shrink-0 ${
+          isWinner || isTied ? "z-20" : "z-0"
+        } ${isShortLandscape ? "gap-0.5" : "gap-1 sm:gap-1.5"}`}
+      >
+        {/* Fixed player nameplate */}
+        <span
+          className={`px-2 sm:px-2.5 lg:px-3.5 py-[1px] sm:py-0.5 lg:py-1 border font-bold uppercase tracking-wider truncate rounded-none max-w-full leading-tight backdrop-blur-[2px] transition-all ${
+            isInactiveShaded ? "opacity-65" : "opacity-100"
+          } ${
+            seatCardSize === "xs"
+              ? "text-[8px] sm:text-[10px] lg:text-[12px]"
+              : "text-[9px] sm:text-xs lg:text-[13px]"
+          } ${
+            isWinner || showHighlightRing
+              ? isDark
+                ? "bg-black/45 border-[#d4af5e]/80 text-[#f7eccb]"
+                : "bg-white/55 border-[#9c7426]/80 text-[#0f172a]"
+              : isDark
+                ? "bg-black/30 border-[#d4af5e]/35 text-[#cbd5e1]"
+                : "bg-white/35 border-[#9c7426]/35 text-[#334155]"
+          }`}
+        >
+          {p.name}
+        </span>
+
+        <motion.div
+          animate={
+            isWinner
+              ? { y: isShortLandscape ? -2 : -4 }
+              : canTap
+                ? { y: [0, -3, 0] }
+                : { y: 0 }
+          }
+          transition={
+            canTap
+              ? { duration: 2.2, repeat: Infinity, ease: "easeInOut" }
+              : { type: "spring", stiffness: 260, damping: 24 }
+          }
+          onClick={canTap ? onReadyToPeek : undefined}
+          role={canTap ? "button" : undefined}
+          tabIndex={canTap ? 0 : undefined}
+          onKeyDown={
+            canTap
+              ? (e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onReadyToPeek();
+                  }
+                }
+              : undefined
+          }
+          aria-label={canTap ? `Tap to flip ${p.name}'s card` : undefined}
+          className={`relative select-none focus:outline-none ${
+            canTap ? "cursor-pointer group" : ""
+          }`}
+        >
+          {/* Physical stack depth layers behind card */}
+          {Array.from({ length: layers }).map((_, i) => {
+            const offset = (layers - i) * 3;
+            return (
+              <span
+                key={i}
+                aria-hidden="true"
+                style={{ transform: `translate(${offset}px, ${offset}px)` }}
+                className={`pointer-events-none absolute inset-0 border rounded-none ${
+                  isDark
+                    ? "bg-[#0a1426] border-[#d4af5e]/35"
+                    : "bg-[#f8f5ec] border-[#9c7426]/35"
+                }`}
+              />
+            );
+          })}
+
+          {/* Active turn pulsing gold outer halo */}
+          {showHighlightRing && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-1 border border-[#d4af5e] opacity-80 shadow-[0_0_24px_rgba(212,175,94,0.45)]"
+            />
+          )}
+
+          <CharacterCard
+            card={slotCard}
+            faceDown={!isFaceUp}
+            size={seatCardSize}
+            customWidth={widthOverride ?? seatDims.width}
+            customArtHeight={artOverride ?? seatDims.art}
+            hideStats={!isRevealPhase}
+            focusSelectedStat={isRevealPhase}
+            highlightedAttribute={isRevealPhase ? state.selectedCategory : null}
+            status={status}
+            showTagline={false}
+          />
+
+          {/* Dark shade scrim over non-turn cards so only the active card stands out */}
+          <AnimatePresence>
+            {isInactiveShaded && (
+              <motion.span
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-20 bg-black/50 backdrop-blur-[0.5px]"
+              />
+            )}
+          </AnimatePresence>
+
+          {/* Floating "TAP TO FLIP" prompt over active human's face-down stack */}
+          <AnimatePresence>
+            {canTap && (
+              <motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="pointer-events-none absolute inset-x-1 bottom-2 sm:bottom-3 z-20 flex justify-center"
+              >
+                <span
+                  className={`px-2 py-0.5 sm:py-1 border font-extrabold uppercase tracking-[0.12em] rounded-none shadow-md whitespace-nowrap transition-transform group-hover:scale-105 ${
+                    seatCardSize === "xs"
+                      ? "text-[7px] sm:text-[9px]"
+                      : "text-[8.5px] sm:text-[10px]"
+                  } ${
+                    isDark
+                      ? "bg-[#091529]/92 border-[#e6be58] text-[#fff6d6]"
+                      : "bg-[#0f172a]/92 border-[#b8923e] text-[#fef9e7]"
+                  }`}
+                >
+                  Tap to Flip
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+
+        {/* Subtle card count under seat (viewer's own count opens ordered deck modal) */}
+        {myDeckPlayer?.id === p.id ? (
+          <button
+            type="button"
+            onClick={() => setDeckOwnerOpenId(p.id)}
+            className={`${
+              isShortLandscape ? "hidden" : "inline-flex"
+            } items-center gap-1 text-[9px] sm:text-[11px] lg:text-[13px] font-bold tabular-nums tracking-wide cursor-pointer hover:underline transition-colors ${
+              isDark
+                ? "text-[#f0cf7b] hover:text-[#fff6d6]"
+                : "text-[#8a6113] hover:text-[#0f172a]"
+            }`}
+          >
+            <span>
+              {remainingCount} card{remainingCount === 1 ? "" : "s"}
+            </span>
+            <span className="opacity-70">• View</span>
+          </button>
+        ) : (
+          <span
+            className={`${
+              isShortLandscape ? "hidden" : "block"
+            } text-[9px] sm:text-[11px] lg:text-[13px] font-bold tabular-nums tracking-wide ${
+              isDark ? "text-[#cbd5e1]" : "text-[#475569]"
+            }`}
+          >
+            {remainingCount} card{remainingCount === 1 ? "" : "s"}
+          </span>
+        )}
+      </motion.div>
+    );
+  };
 
   return (
     <main
@@ -415,8 +678,219 @@ export function BattleArena({
           </div>
         )}
 
-        {/* === UNIFIED FIXED-SEAT TABLE (2–6 players, always horizontal, positions NEVER change!) === */}
-        {state.phase !== "dealing" && activePlayer && (
+        {/* === DEDICATED 2-PLAYER MOBILE LANDSCAPE DUEL STAGE === */}
+        {state.phase !== "dealing" && activePlayer && isMobileDuel && (
+          <div
+            className={`w-full h-full min-h-0 flex items-center justify-center ${
+              isFullscreen ? "pb-8" : "pb-7"
+            }`}
+          >
+            <div className={`flex items-center justify-center ${duelDims.gap}`}>
+              {/* Player 1 Big Fixed Card */}
+              {state.players[0] &&
+                Boolean(state.playedCards[state.players[0].id] ?? state.players[0].deck[0]) &&
+                renderSeatCard(state.players[0], duelDims.cardW, duelDims.artH)}
+
+              {/* Center Duel Control Column (VS / Full Category List / Result + Next) */}
+              <div
+                style={{ width: duelDims.centerW, height: duelDims.stageH }}
+                className="shrink-0 flex flex-col items-center justify-center"
+              >
+                <AnimatePresence mode="wait">
+                  {state.phase === "turn_intro" && (
+                    <motion.div
+                      key="duel-intro"
+                      initial={{ opacity: 0, scale: 0.94 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.94 }}
+                      className={`relative w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center text-center gap-2 ${
+                        isDark
+                          ? "bg-[#070b14]/72 border-[#d4af5e]/55"
+                          : "bg-white/68 border-[#9c7426]/50"
+                      }`}
+                    >
+                      <span
+                        style={{ fontFamily: "var(--font-cinzel), Georgia, serif" }}
+                        className={`text-xl font-black tracking-[0.22em] ${
+                          isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
+                        }`}
+                      >
+                        VS
+                      </span>
+                      <span
+                        className={`w-10 h-px ${
+                          isDark ? "bg-[#d4af5e]/45" : "bg-[#9c7426]/40"
+                        }`}
+                      />
+                      <p
+                        className={`text-[10px] font-extrabold uppercase tracking-[0.14em] leading-snug ${
+                          isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
+                        }`}
+                      >
+                        {activePlayer.name}&apos;s Turn
+                      </p>
+                      <p
+                        className={`text-[9.5px] font-semibold leading-snug ${
+                          isDark ? "text-[#cbd5e1]" : "text-[#475569]"
+                        }`}
+                      >
+                        {!localPlayerId || activePlayer.id === localPlayerId
+                          ? "Tap your card to reveal"
+                          : `Waiting for ${activePlayer.name}...`}
+                      </p>
+                    </motion.div>
+                  )}
+
+                  {state.phase === "ai_thinking" && (
+                    <motion.div
+                      key="duel-ai"
+                      initial={{ opacity: 0, scale: 0.94 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.94 }}
+                      className={`w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center text-center gap-2 ${
+                        isDark
+                          ? "bg-[#070b14]/72 border-[#d4af5e]/55"
+                          : "bg-white/68 border-[#9c7426]/50"
+                      }`}
+                    >
+                      <Bot
+                        className={`w-5 h-5 ${
+                          isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
+                        }`}
+                      />
+                      <p
+                        className={`text-[10px] font-extrabold uppercase tracking-[0.14em] ${
+                          isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
+                        }`}
+                      >
+                        {activePlayer.name} choosing
+                      </p>
+                      <span className="flex gap-1.5">
+                        {[0, 1, 2].map((i) => (
+                          <motion.span
+                            key={i}
+                            animate={{ opacity: [0.25, 1, 0.25] }}
+                            transition={{
+                              duration: 0.9,
+                              repeat: Infinity,
+                              delay: i * 0.2,
+                            }}
+                            className={`w-1.5 h-1.5 inline-block rounded-none ${
+                              isDark ? "bg-[#f0cf7b]" : "bg-[#0f172a]"
+                            }`}
+                          />
+                        ))}
+                      </span>
+                    </motion.div>
+                  )}
+
+                  {state.phase === "choosing" && topCard && (
+                    !localPlayerId || activePlayer.id === localPlayerId ? (
+                      <motion.div
+                        key={`duel-choose-${state.round}`}
+                        initial={{ opacity: 0, scale: 0.96 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
+                        transition={{ duration: 0.2 }}
+                        className="w-full h-full"
+                      >
+                        <CategorySelector
+                          card={topCard}
+                          layout="duel"
+                          onSelect={onSelectCategory}
+                        />
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key={`duel-wait-${state.round}`}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className={`w-full border rounded-none px-3 py-4 backdrop-blur-[4px] text-center text-[10px] font-extrabold uppercase tracking-[0.14em] ${
+                          isDark
+                            ? "bg-[#070b14]/72 border-[#d4af5e]/55 text-[#f7eccb]"
+                            : "bg-white/68 border-[#9c7426]/50 text-[#0f172a]"
+                        }`}
+                      >
+                        {activePlayer.name} is selecting...
+                      </motion.div>
+                    )
+                  )}
+
+                  {isCountdownPhase && selectedMeta && (
+                    <motion.div
+                      key="duel-countdown"
+                      initial={{ opacity: 0, scale: 0.94 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      className={`w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center gap-1.5 text-center ${
+                        isDark
+                          ? "bg-[#070b14]/78 border-[#d4af5e]/65"
+                          : "bg-white/74 border-[#9c7426]/55"
+                      }`}
+                    >
+                      <span
+                        className={`px-2.5 py-0.5 border text-[9px] font-extrabold uppercase tracking-[0.18em] ${
+                          isDark
+                            ? "bg-[#091529] border-[#d4af5e]/70 text-[#f4e7c3]"
+                            : "bg-[#0f172a] border-[#0f172a] text-white"
+                        }`}
+                      >
+                        {selectedMeta.label}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold uppercase tracking-[0.16em] ${
+                          isDark ? "text-[#cbd5e1]" : "text-[#475569]"
+                        }`}
+                      >
+                        Revealing...
+                      </span>
+                    </motion.div>
+                  )}
+
+                  {state.phase === "reveal" && state.lastResult && (
+                    <motion.div
+                      key={`duel-result-${state.round}`}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      className="w-full flex flex-col items-center gap-2"
+                    >
+                      {selectedMeta && (
+                        <div
+                          className={`px-3 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.2em] rounded-none border ${
+                            isDark
+                              ? "bg-[#091529]/90 border-[#d4af5e]/70 text-[#f4e7c3]"
+                              : "bg-[#0f172a] border-[#0f172a] text-white"
+                          }`}
+                        >
+                          {selectedMeta.label}
+                        </div>
+                      )}
+                      <ResultAnnouncement
+                        result={state.lastResult}
+                        players={state.players}
+                        onNext={onNextRound}
+                        isFinalRound={isFinalRound}
+                        onlyAIRemaining={onlyAIRemaining}
+                        canNext={!localPlayerId || canAdvanceOnline}
+                        stacked
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Player 2 Big Fixed Card */}
+              {state.players[1] &&
+                Boolean(state.playedCards[state.players[1].id] ?? state.players[1].deck[0]) &&
+                renderSeatCard(state.players[1], duelDims.cardW, duelDims.artH)}
+            </div>
+          </div>
+        )}
+
+        {/* === UNIFIED FIXED-SEAT TABLE (3–6 players mobile + all players tablet/desktop) === */}
+        {state.phase !== "dealing" && activePlayer && !isMobileDuel && (
           <div
             className={`w-full h-full min-h-0 flex flex-col items-center ${isShortLandscape
               ? "justify-between gap-1 pt-0 pb-0.5"
@@ -452,219 +926,7 @@ export function BattleArena({
                 }`}
             >
               <div className={`shrink-0 w-full max-w-fit mx-auto ${seatRowClass} ${seatDims.gap}`}>
-                {visiblePlayers.map((p) => {
-                  const isTurn = p.id === activePlayer.id;
-                  const played = state.playedCards[p.id];
-                  const slotCard = (played ?? p.deck[0])!;
-                  const remainingCount = p.deck.length + (played ? 1 : 0);
-
-                  // In online mode, only the local viewer sees their own card before reveal.
-                  const isLocalControl = !localPlayerId || activePlayer.id === localPlayerId;
-                  const isFaceUp =
-                    (isRevealPhase && Boolean(played)) ||
-                    ((state.phase === "choosing" || isCountdownPhase) && isTurn && isLocalControl);
-
-                  const canTap =
-                    isTurn &&
-                    state.phase === "turn_intro" &&
-                    !p.isAI &&
-                    (!localPlayerId || p.id === localPlayerId);
-
-                  const isWinner =
-                    isRevealPhase && state.lastResult?.winnerId === p.id;
-                  const isTied =
-                    isRevealPhase &&
-                    Boolean(state.lastResult?.isTie) &&
-                    state.lastResult?.tiedPlayerIds.includes(p.id);
-                  const status = isWinner
-                    ? "winner"
-                    : isTied
-                      ? "tie"
-                      : isRevealPhase && state.lastResult?.winnerId
-                        ? "loser"
-                        : "neutral";
-
-                  const layers = showDepthLayers
-                    ? Math.min(3, Math.max(0, Math.floor(remainingCount / 4)))
-                    : 0;
-
-                  const showHighlightRing =
-                    isTurn &&
-                    (state.phase === "turn_intro" ||
-                      state.phase === "ai_thinking" ||
-                      state.phase === "choosing") &&
-                    !isRevealPhase;
-
-                  // Shade all non-turn cards until reveal so the active card to tap is unmistakable
-                  const isInactiveShaded = !isTurn && !isRevealPhase;
-
-                  return (
-                    <motion.div
-                      layout
-                      transition={{ type: "spring", stiffness: 280, damping: 28 }}
-                      key={p.id}
-                      className={`relative flex flex-col items-center shrink-0 ${
-                        isWinner || isTied ? "z-20" : "z-0"
-                      } ${isShortLandscape ? "gap-0.5" : "gap-1 sm:gap-1.5"}`}
-                    >
-                      {/* Fixed player nameplate */}
-                      <span
-                        className={`px-1.5 sm:px-2.5 lg:px-3.5 py-[1px] sm:py-0.5 lg:py-1 border font-bold uppercase tracking-wider truncate rounded-none max-w-full leading-tight backdrop-blur-[2px] transition-all ${isInactiveShaded ? "opacity-65" : "opacity-100"
-                          } ${seatCardSize === "xs"
-                            ? "text-[8px] sm:text-[10px] lg:text-[12px]"
-                            : "text-[10px] sm:text-xs lg:text-[13px]"
-                          } ${isWinner || showHighlightRing
-                            ? isDark
-                              ? "bg-black/45 border-[#d4af5e]/80 text-[#f7eccb]"
-                              : "bg-white/55 border-[#9c7426]/80 text-[#0f172a]"
-                            : isDark
-                              ? "bg-black/30 border-[#d4af5e]/35 text-[#cbd5e1]"
-                              : "bg-white/35 border-[#9c7426]/35 text-[#334155]"
-                          }`}
-                      >
-                        {p.name}
-                      </span>
-
-                      <motion.div
-                        animate={
-                          isWinner
-                            ? { y: isShortLandscape ? -2 : -4 }
-                            : canTap
-                              ? { y: [0, -3, 0] }
-                              : { y: 0 }
-                        }
-                        transition={
-                          canTap
-                            ? { duration: 2.2, repeat: Infinity, ease: "easeInOut" }
-                            : { type: "spring", stiffness: 260, damping: 24 }
-                        }
-                        onClick={canTap ? onReadyToPeek : undefined}
-                        role={canTap ? "button" : undefined}
-                        tabIndex={canTap ? 0 : undefined}
-                        onKeyDown={
-                          canTap
-                            ? (e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                onReadyToPeek();
-                              }
-                            }
-                            : undefined
-                        }
-                        aria-label={
-                          canTap ? `Tap to flip ${p.name}'s card` : undefined
-                        }
-                        className={`relative select-none focus:outline-none ${canTap ? "cursor-pointer group" : ""
-                          }`}
-                      >
-                        {/* Physical stack depth layers behind card */}
-                        {Array.from({ length: layers }).map((_, i) => {
-                          const offset = (layers - i) * 3;
-                          return (
-                            <span
-                              key={i}
-                              aria-hidden="true"
-                              style={{
-                                transform: `translate(${offset}px, ${offset}px)`,
-                              }}
-                              className={`pointer-events-none absolute inset-0 border rounded-none ${isDark
-                                ? "bg-[#0a1426] border-[#d4af5e]/35"
-                                : "bg-[#f8f5ec] border-[#9c7426]/35"
-                                }`}
-                            />
-                          );
-                        })}
-
-                        {/* Active turn pulsing gold outer halo */}
-                        {showHighlightRing && (
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute -inset-1 border border-[#d4af5e] opacity-80 shadow-[0_0_24px_rgba(212,175,94,0.45)]"
-                          />
-                        )}
-
-                        <CharacterCard
-                          card={slotCard}
-                          faceDown={!isFaceUp}
-                          size={seatCardSize}
-                          customWidth={seatDims.width}
-                          customArtHeight={seatDims.art}
-                          hideStats={!isRevealPhase}
-                          focusSelectedStat={isRevealPhase}
-                          highlightedAttribute={
-                            isRevealPhase ? state.selectedCategory : null
-                          }
-                          status={status}
-                          showTagline={false}
-                        />
-
-                        {/* Dark shade scrim over non-turn cards so only the active card stands out */}
-                        <AnimatePresence>
-                          {isInactiveShaded && (
-                            <motion.span
-                              initial={{ opacity: 0 }}
-                              animate={{ opacity: 1 }}
-                              exit={{ opacity: 0 }}
-                              transition={{ duration: 0.25 }}
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-0 z-20 bg-black/50 backdrop-blur-[0.5px]"
-                            />
-                          )}
-                        </AnimatePresence>
-
-                        {/* Floating "TAP TO FLIP" prompt over active human's face-down stack */}
-                        <AnimatePresence>
-                          {canTap && (
-                            <motion.div
-                              initial={{ opacity: 0, y: 4 }}
-                              animate={{ opacity: 1, y: 0 }}
-                              exit={{ opacity: 0 }}
-                              className="pointer-events-none absolute inset-x-1 bottom-1.5 sm:bottom-3 z-20 flex justify-center"
-                            >
-                              <span
-                                className={`px-2 py-0.5 sm:py-1 border font-extrabold uppercase tracking-[0.12em] rounded-none shadow-md whitespace-nowrap transition-transform group-hover:scale-105 ${seatCardSize === "xs"
-                                  ? "text-[7px] sm:text-[9px]"
-                                  : "text-[9px] sm:text-[10px]"
-                                  } ${isDark
-                                    ? "bg-[#091529]/92 border-[#e6be58] text-[#fff6d6]"
-                                    : "bg-[#0f172a]/92 border-[#b8923e] text-[#fef9e7]"
-                                  }`}
-                              >
-                                Tap to Flip
-                              </span>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </motion.div>
-
-                      {/* Subtle card count under seat (viewer's own count opens ordered deck modal) */}
-                      {myDeckPlayer?.id === p.id ? (
-                        <button
-                          type="button"
-                          onClick={() => setDeckOwnerOpenId(p.id)}
-                          className={`${isShortLandscape ? "hidden" : "inline-flex"
-                            } items-center gap-1 text-[9px] sm:text-[11px] lg:text-[13px] font-bold tabular-nums tracking-wide cursor-pointer hover:underline transition-colors ${isDark
-                              ? "text-[#f0cf7b] hover:text-[#fff6d6]"
-                              : "text-[#8a6113] hover:text-[#0f172a]"
-                            }`}
-                        >
-                          <span>
-                            {remainingCount} card{remainingCount === 1 ? "" : "s"}
-                          </span>
-                          <span className="opacity-70">• View</span>
-                        </button>
-                      ) : (
-                        <span
-                          className={`${isShortLandscape ? "hidden" : "block"
-                            } text-[9px] sm:text-[11px] lg:text-[13px] font-bold tabular-nums tracking-wide ${isDark ? "text-[#cbd5e1]" : "text-[#475569]"
-                            }`}
-                        >
-                          {remainingCount} card{remainingCount === 1 ? "" : "s"}
-                        </span>
-                      )}
-                    </motion.div>
-                  );
-                })}
+                {visiblePlayers.map((p) => renderSeatCard(p))}
               </div>
             </div>
 
