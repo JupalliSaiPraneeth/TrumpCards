@@ -14,15 +14,11 @@ import type { ShuffleDeckHandle } from "@/components/ShuffleDeck";
 import { ALL_CARD_IMAGE_URLS } from "@/data/characters";
 import { useGameState } from "@/hooks/useGameState";
 import { useOnlineRoom } from "@/hooks/useOnlineRoom";
-import { useAutoFullscreen } from "@/hooks/useAutoFullscreen";
 import { useAutoLandscape } from "@/hooks/useAutoLandscape";
 import { sound } from "@/lib/sound";
 import type { ScreenMode } from "@/types/game";
 
 export default function HomePage() {
-  // Automatically enter edge-to-edge fullscreen on mobile & tablet devices
-  useAutoFullscreen();
-
   // Preload all optimized (~25 KB WebP) character portraits once on mount
   useEffect(() => {
     const preloaded: HTMLImageElement[] = ALL_CARD_IMAGE_URLS.map((url) => {
