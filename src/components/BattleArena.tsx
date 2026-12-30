@@ -241,13 +241,12 @@ export function BattleArena({
     Boolean(state.playedCards[p.id] ?? p.deck[0])
   );
   const seatCount = Math.max(1, visiblePlayers.length);
-  // Dedicated 2-player mobile landscape duel stage:
+  // Dedicated 3-column VS Duel Stage for ALL 2-player matches (online & offline)
+  // on mobile & tablet across every phase:
   // [BIG P1 CARD] [CENTER VS / FULL CATEGORY / RESULT PANEL] [BIG P2 CARD]
-  const isMobileDuel = isShortLandscape && playerCount === 2;
+  const isMobileDuel = Boolean(playerCount === 2 && !isDesktopView);
 
-  // Dedicated personal cockpit for:
-  // - ONLINE multiplayer (any player count) on mobile & tablet
-  // - OFFLINE 2-player matches (vs AI & Pass-and-Play) on mobile & tablet
+  // Dedicated personal cockpit for ONLINE 3–6 player matches on mobile & tablet
   // (Laptops & large monitors keep the existing multi-seat table unchanged!)
   const myOnlinePlayer = localPlayerId
     ? state.players.find((p) => p.id === localPlayerId) ?? null
@@ -256,19 +255,13 @@ export function BattleArena({
     ? (state.playedCards[myOnlinePlayer.id] ?? myOnlinePlayer.deck[0] ?? null)
     : null;
 
-  const isOffline2PPersonal = !localPlayerId && playerCount === 2;
-  const personalPlayer = localPlayerId
-    ? myOnlinePlayer
-    : isOffline2PPersonal
-      ? state.mode === "single"
-        ? state.players.find((p) => !p.isAI) ?? null
-        : activePlayer ?? null
-      : null;
+  const personalPlayer = localPlayerId ? myOnlinePlayer : null;
   const personalCard = personalPlayer
     ? (state.playedCards[personalPlayer.id] ?? personalPlayer.deck[0] ?? null)
     : null;
   const isPersonalStage = Boolean(
     !isDesktopView &&
+      !isMobileDuel &&
       !isRevealPhase &&
       state.phase !== "dealing" &&
       personalPlayer &&
@@ -304,28 +297,29 @@ export function BattleArena({
 
   const duelDims = (() => {
     const { w: effW, h: effH } = effViewport;
-    const headerH = effH <= 460 ? 44 : 48;
-    const scoreboardH = 24;
-    const mainChromeH = 10;
+    const isShort = effH <= 520;
+    const headerH = effH <= 460 ? 44 : 56;
+    const scoreboardH = isShort ? 24 : 36;
+    const mainChromeH = isShort ? 10 : 16;
     // Generous bottom filigree clearance in both normal & fullscreen modes
-    const bottomSafeH = isFullscreen ? 36 : 32;
-    const sidePad = isFullscreen ? 36 : 28;
+    const bottomSafeH = isShort ? (isFullscreen ? 36 : 32) : 40;
+    const sidePad = isShort ? (isFullscreen ? 36 : 28) : 48;
     const stageH = Math.max(180, effH - headerH - scoreboardH - mainChromeH - bottomSafeH);
-    const centerW = Math.max(166, Math.min(242, Math.floor(effW * 0.29)));
-    const gapPx = effW < 700 ? 12 : 18;
+    const centerW = Math.max(166, Math.min(268, Math.floor(effW * (isShort ? 0.29 : 0.27))));
+    const gapPx = effW < 700 ? 12 : isShort ? 18 : 24;
     const availCardW = (effW - sidePad - centerW - gapPx * 2) / 2;
-    // Seat label(16) + card padding(12) + art border(2) + nameplate(24) = 54
-    const availArtH = Math.max(96, stageH - 54);
+    const overhead = isShort ? 54 : 72;
+    const availArtH = Math.max(96, stageH - overhead);
     const maxWFromH = Math.floor(availArtH * 0.78 + 14);
-    const cardW = Math.max(114, Math.floor(Math.min(availCardW, maxWFromH, 232)));
+    const cardW = Math.max(114, Math.floor(Math.min(availCardW, maxWFromH, isShort ? 232 : 284)));
     const artH = Math.max(96, Math.min(availArtH, Math.floor((cardW - 10) * 1.3)));
 
     return {
       cardW: `${cardW}px`,
       artH: `${artH}px`,
       centerW: `${centerW}px`,
-      stageH: `${Math.min(stageH, artH + 54)}px`,
-      gap: effW < 700 ? "gap-3" : "gap-[18px]",
+      stageH: `${Math.min(stageH, artH + overhead)}px`,
+      gap: effW < 700 ? "gap-3" : isShort ? "gap-[18px]" : "gap-6",
     };
   })();
 
@@ -1143,11 +1137,12 @@ export function BattleArena({
           );
         })()}
 
-        {/* === DEDICATED 2-PLAYER MOBILE LANDSCAPE DUEL STAGE (reveal showdown) === */}
+        {/* === DEDICATED 2-PLAYER VS DUEL STAGE (Online 2P mobile & tablet + Offline 2P reveal) === */}
         {state.phase !== "dealing" && activePlayer && isMobileDuel && !isPersonalStage && (
           <div
-            className={`w-full h-full min-h-0 flex items-center justify-center ${isFullscreen ? "pb-8" : "pb-7"
-              }`}
+            className={`w-full h-full min-h-0 flex items-center justify-center ${
+              isShortLandscape ? (isFullscreen ? "pb-8" : "pb-7") : "pb-8"
+            }`}
           >
             <div className={`flex items-center justify-center ${duelDims.gap}`}>
               {/* Player 1 Big Fixed Card */}
@@ -1162,42 +1157,64 @@ export function BattleArena({
               >
                 <AnimatePresence mode="wait">
                   {state.phase === "turn_intro" && (
-                    <motion.div
-                      key="duel-intro"
-                      initial={{ opacity: 0, scale: 0.94 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.94 }}
-                      className={`relative w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center text-center gap-2 ${isDark
-                        ? "bg-[#070b14]/72 border-[#d4af5e]/55"
-                        : "bg-white/68 border-[#9c7426]/50"
-                        }`}
-                    >
-                      <span
-                        style={{ fontFamily: "var(--font-cinzel), Georgia, serif" }}
-                        className={`text-xl font-black tracking-[0.22em] ${isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
+                    localPlayerId &&
+                    activePlayer.id !== localPlayerId &&
+                    myOnlineCard &&
+                    myOnlineCard.code !== "#??" ? (
+                      <motion.div
+                        key={`duel-intro-locked-${state.round}`}
+                        initial={{ opacity: 0, scale: 0.96 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
+                        transition={{ duration: 0.2 }}
+                        className="w-full h-full"
+                      >
+                        <CategorySelector
+                          card={myOnlineCard}
+                          layout="duel"
+                          disabled
+                          statusBadge={`${activePlayer.name}'s turn`}
+                          onSelect={onSelectCategory}
+                        />
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="duel-intro"
+                        initial={{ opacity: 0, scale: 0.94 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.94 }}
+                        className={`relative w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center text-center gap-2 ${isDark
+                          ? "bg-[#070b14]/72 border-[#d4af5e]/55"
+                          : "bg-white/68 border-[#9c7426]/50"
                           }`}
                       >
-                        VS
-                      </span>
-                      <span
-                        className={`w-10 h-px ${isDark ? "bg-[#d4af5e]/45" : "bg-[#9c7426]/40"
-                          }`}
-                      />
-                      <p
-                        className={`text-[10px] font-extrabold uppercase tracking-[0.14em] leading-snug ${isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
-                          }`}
-                      >
-                        {activePlayer.name}&apos;s Turn
-                      </p>
-                      <p
-                        className={`text-[9.5px] font-semibold leading-snug ${isDark ? "text-[#cbd5e1]" : "text-[#475569]"
-                          }`}
-                      >
-                        {!localPlayerId || activePlayer.id === localPlayerId
-                          ? "Tap your card to reveal"
-                          : `Waiting for ${activePlayer.name}...`}
-                      </p>
-                    </motion.div>
+                        <span
+                          style={{ fontFamily: "var(--font-cinzel), Georgia, serif" }}
+                          className={`text-xl font-black tracking-[0.22em] ${isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
+                            }`}
+                        >
+                          VS
+                        </span>
+                        <span
+                          className={`w-10 h-px ${isDark ? "bg-[#d4af5e]/45" : "bg-[#9c7426]/40"
+                            }`}
+                        />
+                        <p
+                          className={`text-[10px] font-extrabold uppercase tracking-[0.14em] leading-snug ${isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
+                            }`}
+                        >
+                          {activePlayer.name}&apos;s Turn
+                        </p>
+                        <p
+                          className={`text-[9.5px] font-semibold leading-snug ${isDark ? "text-[#cbd5e1]" : "text-[#475569]"
+                            }`}
+                        >
+                          {!localPlayerId || activePlayer.id === localPlayerId
+                            ? "Tap your card to reveal"
+                            : `Waiting for ${activePlayer.name}...`}
+                        </p>
+                      </motion.div>
+                    )
                   )}
 
                   {state.phase === "ai_thinking" && (
@@ -1252,6 +1269,23 @@ export function BattleArena({
                         <CategorySelector
                           card={topCard}
                           layout="duel"
+                          onSelect={onSelectCategory}
+                        />
+                      </motion.div>
+                    ) : localPlayerId && myOnlineCard && myOnlineCard.code !== "#??" ? (
+                      <motion.div
+                        key={`duel-wait-locked-${state.round}`}
+                        initial={{ opacity: 0, scale: 0.96 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="w-full h-full"
+                      >
+                        <CategorySelector
+                          card={myOnlineCard}
+                          layout="duel"
+                          disabled
+                          statusBadge={`${activePlayer.name} picking...`}
                           onSelect={onSelectCategory}
                         />
                       </motion.div>
