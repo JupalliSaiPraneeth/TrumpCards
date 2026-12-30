@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cinzel, Fredoka, Nunito, Orbitron } from "next/font/google";
+import { OfflineSupport } from "@/components/OfflineSupport";
 
 const orbitron = Orbitron({
   variable: "--font-orbitron",
@@ -40,6 +41,10 @@ export const metadata: Metadata = {
   description:
     "Play a comic-style multiplayer character card battle game inspired by Doraemon! Challenge AI or 2–6 players locally.",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/icons/icon-192.png",
+    apple: "/icons/icon-192.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -57,6 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${orbitron.variable} ${cinzel.variable} ${fredoka.variable} ${nunito.variable} h-full antialiased`}
     >
       <body className="min-h-full font-body text-[#18181b] bg-transparent selection:bg-[#18181b] selection:text-white">
+        <OfflineSupport />
         {children}
       </body>
     </html>

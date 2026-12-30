@@ -6,6 +6,7 @@ import { ShuffleDeck, type ShuffleDeckHandle } from "./ShuffleDeck";
 import { DeckGalleryModal } from "./DeckGalleryModal";
 import { CHARACTER_CARDS } from "@/data/characters";
 import { useSiteTheme } from "@/hooks/useSiteTheme";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 
 interface HomeScreenProps {
   onPlay: () => void;
@@ -78,6 +79,7 @@ export function HomeScreen({
   const fanLayerRef = useRef<HTMLDivElement | null>(null);
   const [showDeckPreview, setShowDeckPreview] = useState(false);
   const isDark = useSiteTheme() === "mono";
+  const isOnline = useOnlineStatus();
   const royalBtnClass = isDark ? ROYAL_BTN_DARK : ROYAL_BTN_LIGHT;
   const charStyle = isDark ? GOLD_CHAR_DARK : GOLD_CHAR_LIGHT;
 
@@ -446,8 +448,19 @@ export function HomeScreen({
           Play Game
         </button>
 
-        <button onClick={onOnline} className={`${royalBtnClass} landscape-home-btn sm:px-6 lg:px-8`}>
-          Online Room
+        <button
+          onClick={isOnline ? onOnline : undefined}
+          disabled={!isOnline}
+          title={
+            isOnline
+              ? "Play online with friends"
+              : "Internet connection required for Online Rooms"
+          }
+          className={`${royalBtnClass} landscape-home-btn sm:px-6 lg:px-8 ${
+            !isOnline ? "opacity-45 cursor-not-allowed pointer-events-none" : ""
+          }`}
+        >
+          {isOnline ? "Online Room" : "Online (Offline)"}
         </button>
 
         <button onClick={handleShuffle} className={`${royalBtnClass} landscape-home-btn`}>
@@ -468,6 +481,19 @@ export function HomeScreen({
           Rules
         </button>
       </div>
+
+      {/* Subtle offline notice when disconnected — local & AI play work fully offline */}
+      {!isOnline && (
+        <p
+          className={`mb-2 px-3 py-1 border text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-center ${
+            isDark
+              ? "bg-[#091529]/85 border-[#d4af5e]/50 text-[#f0cf7b]"
+              : "bg-white/90 border-[#b8923e]/60 text-[#8a6113]"
+          }`}
+        >
+          Offline mode • Play vs AI &amp; local without internet
+        </p>
+      )}
 
       {/* Clean Footer Strip */}
       <div
