@@ -178,6 +178,50 @@ export function ResultAnnouncement({
     );
   }
 
+  if (compact) {
+    return (
+      <motion.div
+        initial={{ y: 6, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.2 }}
+        className="w-full flex items-center justify-center"
+      >
+        {canNext ? (
+          <button
+            onClick={onNext}
+            style={
+              isDark
+                ? { backgroundColor: "#ffffff", color: "#0f172a" }
+                : { backgroundColor: "#0f172a", color: "#ffffff" }
+            }
+            className={`px-6 py-2 text-[11px] font-extrabold uppercase tracking-[0.18em] rounded-none border flex items-center justify-center gap-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.28)] hover:opacity-92 active:scale-[0.97] transition cursor-pointer whitespace-nowrap ${
+              isDark ? "border-[#d4af5e]/75" : "border-[#b8923e]/75"
+            }`}
+          >
+            <span>
+              {onlyAIRemaining
+                ? "AI Winner"
+                : isFinalRound
+                ? "Standings"
+                : "Next"}
+            </span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        ) : (
+          <span
+            className={`px-5 py-1.5 border text-[10px] font-bold uppercase tracking-[0.16em] rounded-none whitespace-nowrap backdrop-blur-[3px] ${
+              isDark
+                ? "bg-[#070b14]/78 border-[#d4af5e]/55 text-[#f0cf7b]"
+                : "bg-white/75 border-[#9c7426]/50 text-[#8a6113]"
+            }`}
+          >
+            Waiting...
+          </span>
+        )}
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
       initial={{ y: 8, opacity: 0 }}
