@@ -66,35 +66,86 @@ export function BattleArena({
   const [effViewport, setEffViewport] = useState({ w: 800, h: 390 });
 
   useEffect(() => {
+    const root = document.getElementById("landscape-app-root");
+    let timers: number[] = [];
+    let rafId = 0;
+
+    const clearScheduled = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      timers.forEach((id) => window.clearTimeout(id));
+      timers = [];
+    };
+
     const sync = () => {
       const vv = window.visualViewport;
       const vw = vv ? Math.round(vv.width) : window.innerWidth;
       const vh = vv ? Math.round(vv.height) : window.innerHeight;
+      // Prefer the actual rendered root dimensions when available (handles delayed
+      // tablet fullscreen / orientation layout updates without stale 100dvh values).
+      const rootW = root && root.clientWidth > 0 ? root.clientWidth : 0;
+      const rootH = root && root.clientHeight > 0 ? root.clientHeight : 0;
+
       // When CSS auto-rotates mobile/tablet portrait (< 1024px & portrait) into landscape,
-      // effective canvas width & height swap!
+      // #landscape-app-root already swaps width & height; fall back to swapping vw/vh.
       const isCssRotated = vh > vw && vw < 1024;
-      const effW = isCssRotated ? vh : vw;
-      const effH = isCssRotated ? vw : vh;
+      const effW = rootW && rootH ? rootW : isCssRotated ? vh : vw;
+      const effH = rootW && rootH ? rootH : isCssRotated ? vw : vh;
+
+      // Keep CSS calc() variables locked to exact settled pixel dimensions on tablets/phones
+      if (root) {
+        root.style.setProperty("--app-w", `${effW}px`);
+        root.style.setProperty("--app-h", `${effH}px`);
+      }
 
       const doc = document as Document & { webkitFullscreenElement?: Element | null };
       setIsFullscreen(Boolean(doc.fullscreenElement || doc.webkitFullscreenElement));
       setIsMobileView(effW < 768 || effH <= 520);
       setIsDesktopView(effW >= 1024);
       setIsShortLandscape(effH <= 520);
-      setEffViewport({ w: effW, h: effH });
+      setEffViewport((prev) =>
+        prev.w === effW && prev.h === effH ? prev : { w: effW, h: effH }
+      );
     };
-    sync();
-    window.addEventListener("resize", sync);
-    window.addEventListener("orientationchange", sync);
-    document.addEventListener("fullscreenchange", sync);
-    document.addEventListener("webkitfullscreenchange", sync);
-    window.visualViewport?.addEventListener("resize", sync);
+
+    // Re-sync after browser finishes fullscreen & rotation layout transitions
+    const scheduleSync = () => {
+      sync();
+      clearScheduled();
+      rafId = window.requestAnimationFrame(sync);
+      timers = [120, 320, 600].map((delay) => window.setTimeout(sync, delay));
+    };
+
+    scheduleSync();
+
+    const ro =
+      root && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => sync())
+        : null;
+    if (ro && root) ro.observe(root);
+
+    window.addEventListener("resize", scheduleSync);
+    window.addEventListener("orientationchange", scheduleSync);
+    document.addEventListener("fullscreenchange", scheduleSync);
+    document.addEventListener("webkitfullscreenchange", scheduleSync);
+    window.visualViewport?.addEventListener("resize", scheduleSync);
+    window.visualViewport?.addEventListener("scroll", sync);
+
     return () => {
-      window.removeEventListener("resize", sync);
-      window.removeEventListener("orientationchange", sync);
-      document.removeEventListener("fullscreenchange", sync);
-      document.removeEventListener("webkitfullscreenchange", sync);
-      window.visualViewport?.removeEventListener("resize", sync);
+      clearScheduled();
+      ro?.disconnect();
+      if (root) {
+        root.style.removeProperty("--app-w");
+        root.style.removeProperty("--app-h");
+      }
+      window.removeEventListener("resize", scheduleSync);
+      window.removeEventListener("orientationchange", scheduleSync);
+      document.removeEventListener("fullscreenchange", scheduleSync);
+      document.removeEventListener("webkitfullscreenchange", scheduleSync);
+      window.visualViewport?.removeEventListener("resize", scheduleSync);
+      window.visualViewport?.removeEventListener("scroll", sync);
     };
   }, []);
 
