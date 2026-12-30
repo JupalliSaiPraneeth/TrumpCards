@@ -12,6 +12,7 @@ import { ShuffleDeck } from "./ShuffleDeck";
 import { WinVideoOverlay } from "./WinVideoOverlay";
 import { MyDeckModal } from "./MyDeckModal";
 import { ATTRIBUTE_MAP } from "@/data/characters";
+import { getAvatarPreset } from "@/data/avatars";
 import { getWinVideoSources } from "@/data/winVideos";
 import { getActivePlayers, hasActiveHumanPlayer } from "@/lib/gameEngine";
 import { useSiteTheme } from "@/hooks/useSiteTheme";
@@ -192,6 +193,50 @@ export function BattleArena({
   // Dedicated 2-player mobile landscape duel stage:
   // [BIG P1 CARD] [CENTER VS / FULL CATEGORY / RESULT PANEL] [BIG P2 CARD]
   const isMobileDuel = isShortLandscape && playerCount === 2;
+
+  // Dedicated personal cockpit for ONLINE multiplayer on mobile & tablet devices ONLY
+  // (Laptops & large monitors keep the existing multi-seat table unchanged!)
+  const myOnlinePlayer = localPlayerId
+    ? state.players.find((p) => p.id === localPlayerId) ?? null
+    : null;
+  const myOnlineCard = myOnlinePlayer
+    ? (state.playedCards[myOnlinePlayer.id] ?? myOnlinePlayer.deck[0] ?? null)
+    : null;
+  const isOnlinePersonalStage = Boolean(
+    localPlayerId &&
+      !isDesktopView &&
+      !isRevealPhase &&
+      state.phase !== "dealing" &&
+      myOnlinePlayer &&
+      myOnlineCard
+  );
+
+  const onlineDims = (() => {
+    const { w: effW, h: effH } = effViewport;
+    const isShort = effH <= 520;
+    const headerH = effH <= 460 ? 44 : 56;
+    const scoreboardH = isShort ? 26 : 36;
+    const bottomSafeH = isShort ? (isFullscreen ? 34 : 30) : 38;
+    const stageH = Math.max(180, effH - headerH - scoreboardH - 12 - bottomSafeH);
+    const overhead = isShort ? 56 : 74;
+    const availArtH = Math.max(100, stageH - overhead);
+    const panelW = Math.max(210, Math.min(340, Math.floor(effW * (effW < 760 ? 0.42 : 0.39))));
+    const gapPx = effW < 760 ? 16 : 28;
+    const sidePad = isShort ? 28 : 52;
+    const availCardW = effW - sidePad - panelW - gapPx;
+    const maxWFromH = Math.floor(availArtH * 0.78 + 14);
+    const cardW = Math.max(128, Math.floor(Math.min(availCardW, maxWFromH, isShort ? 226 : 292)));
+    const artH = Math.max(108, Math.min(availArtH, Math.floor((cardW - 10) * 1.3)));
+
+    return {
+      cardW: `${cardW}px`,
+      artH: `${artH}px`,
+      panelW: `${panelW}px`,
+      stageH: `${Math.min(stageH, artH + overhead)}px`,
+      gap: effW < 760 ? "gap-4" : "gap-7",
+      cardSize: isShort ? "sm" : "lg",
+    } as const;
+  })();
 
   const duelDims = (() => {
     const { w: effW, h: effH } = effViewport;
@@ -404,27 +449,23 @@ export function BattleArena({
         layout={!isMobileDuel}
         transition={{ type: "spring", stiffness: 280, damping: 28 }}
         key={p.id}
-        className={`relative flex flex-col items-center shrink-0 ${
-          isWinner || isTied ? "z-20" : "z-0"
-        } ${isShortLandscape ? "gap-0.5" : "gap-1 sm:gap-1.5"}`}
+        className={`relative flex flex-col items-center shrink-0 ${isWinner || isTied ? "z-20" : "z-0"
+          } ${isShortLandscape ? "gap-0.5" : "gap-1 sm:gap-1.5"}`}
       >
         {/* Fixed player nameplate */}
         <span
-          className={`px-2 sm:px-2.5 lg:px-3.5 py-[1px] sm:py-0.5 lg:py-1 border font-bold uppercase tracking-wider truncate rounded-none max-w-full leading-tight backdrop-blur-[2px] transition-all ${
-            isInactiveShaded ? "opacity-65" : "opacity-100"
-          } ${
-            seatCardSize === "xs"
+          className={`px-2 sm:px-2.5 lg:px-3.5 py-[1px] sm:py-0.5 lg:py-1 border font-bold uppercase tracking-wider truncate rounded-none max-w-full leading-tight backdrop-blur-[2px] transition-all ${isInactiveShaded ? "opacity-65" : "opacity-100"
+            } ${seatCardSize === "xs"
               ? "text-[8px] sm:text-[10px] lg:text-[12px]"
               : "text-[9px] sm:text-xs lg:text-[13px]"
-          } ${
-            isWinner || showHighlightRing
+            } ${isWinner || showHighlightRing
               ? isDark
                 ? "bg-black/45 border-[#d4af5e]/80 text-[#f7eccb]"
                 : "bg-white/55 border-[#9c7426]/80 text-[#0f172a]"
               : isDark
                 ? "bg-black/30 border-[#d4af5e]/35 text-[#cbd5e1]"
                 : "bg-white/35 border-[#9c7426]/35 text-[#334155]"
-          }`}
+            }`}
         >
           {p.name}
         </span>
@@ -448,17 +489,16 @@ export function BattleArena({
           onKeyDown={
             canTap
               ? (e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onReadyToPeek();
-                  }
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onReadyToPeek();
                 }
+              }
               : undefined
           }
           aria-label={canTap ? `Tap to flip ${p.name}'s card` : undefined}
-          className={`relative select-none focus:outline-none ${
-            canTap ? "cursor-pointer group" : ""
-          }`}
+          className={`relative select-none focus:outline-none ${canTap ? "cursor-pointer group" : ""
+            }`}
         >
           {/* Physical stack depth layers behind card */}
           {Array.from({ length: layers }).map((_, i) => {
@@ -468,11 +508,10 @@ export function BattleArena({
                 key={i}
                 aria-hidden="true"
                 style={{ transform: `translate(${offset}px, ${offset}px)` }}
-                className={`pointer-events-none absolute inset-0 border rounded-none ${
-                  isDark
-                    ? "bg-[#0a1426] border-[#d4af5e]/35"
-                    : "bg-[#f8f5ec] border-[#9c7426]/35"
-                }`}
+                className={`pointer-events-none absolute inset-0 border rounded-none ${isDark
+                  ? "bg-[#0a1426] border-[#d4af5e]/35"
+                  : "bg-[#f8f5ec] border-[#9c7426]/35"
+                  }`}
               />
             );
           })}
@@ -522,15 +561,13 @@ export function BattleArena({
                 className="pointer-events-none absolute inset-x-1 bottom-2 sm:bottom-3 z-20 flex justify-center"
               >
                 <span
-                  className={`px-2 py-0.5 sm:py-1 border font-extrabold uppercase tracking-[0.12em] rounded-none shadow-md whitespace-nowrap transition-transform group-hover:scale-105 ${
-                    seatCardSize === "xs"
-                      ? "text-[7px] sm:text-[9px]"
-                      : "text-[8.5px] sm:text-[10px]"
-                  } ${
-                    isDark
+                  className={`px-2 py-0.5 sm:py-1 border font-extrabold uppercase tracking-[0.12em] rounded-none shadow-md whitespace-nowrap transition-transform group-hover:scale-105 ${seatCardSize === "xs"
+                    ? "text-[7px] sm:text-[9px]"
+                    : "text-[8.5px] sm:text-[10px]"
+                    } ${isDark
                       ? "bg-[#091529]/92 border-[#e6be58] text-[#fff6d6]"
                       : "bg-[#0f172a]/92 border-[#b8923e] text-[#fef9e7]"
-                  }`}
+                    }`}
                 >
                   Tap to Flip
                 </span>
@@ -544,13 +581,11 @@ export function BattleArena({
           <button
             type="button"
             onClick={() => setDeckOwnerOpenId(p.id)}
-            className={`${
-              isShortLandscape ? "hidden" : "inline-flex"
-            } items-center gap-1 text-[9px] sm:text-[11px] lg:text-[13px] font-bold tabular-nums tracking-wide cursor-pointer hover:underline transition-colors ${
-              isDark
+            className={`${isShortLandscape ? "hidden" : "inline-flex"
+              } items-center gap-1 text-[9px] sm:text-[11px] lg:text-[13px] font-bold tabular-nums tracking-wide cursor-pointer hover:underline transition-colors ${isDark
                 ? "text-[#f0cf7b] hover:text-[#fff6d6]"
                 : "text-[#8a6113] hover:text-[#0f172a]"
-            }`}
+              }`}
           >
             <span>
               {remainingCount} card{remainingCount === 1 ? "" : "s"}
@@ -559,11 +594,9 @@ export function BattleArena({
           </button>
         ) : (
           <span
-            className={`${
-              isShortLandscape ? "hidden" : "block"
-            } text-[9px] sm:text-[11px] lg:text-[13px] font-bold tabular-nums tracking-wide ${
-              isDark ? "text-[#cbd5e1]" : "text-[#475569]"
-            }`}
+            className={`${isShortLandscape ? "hidden" : "block"
+              } text-[9px] sm:text-[11px] lg:text-[13px] font-bold tabular-nums tracking-wide ${isDark ? "text-[#cbd5e1]" : "text-[#475569]"
+              }`}
           >
             {remainingCount} card{remainingCount === 1 ? "" : "s"}
           </span>
@@ -678,12 +711,368 @@ export function BattleArena({
           </div>
         )}
 
+        {/* === PERSONAL ONLINE COCKPIT (Mobile & Tablet only — laptops/monitors keep full table!) === */}
+        {state.phase !== "dealing" && activePlayer && isOnlinePersonalStage && myOnlinePlayer && myOnlineCard && (() => {
+          const isMyTurn = activePlayer.id === myOnlinePlayer.id;
+          const myPlayed = state.playedCards[myOnlinePlayer.id];
+          const myRemaining = myOnlinePlayer.deck.length + (myPlayed ? 1 : 0);
+          const canTapMine = isMyTurn && state.phase === "turn_intro" && !myOnlinePlayer.isAI;
+          const isMyCardFaceUp =
+            isMyTurn && (state.phase === "choosing" || isCountdownPhase);
+          const opponents = state.players.filter((p) => p.id !== myOnlinePlayer.id);
+          const isCompactOpps = opponents.length >= 3;
+
+          const opponentRoster = (
+            <div className="w-full flex flex-col gap-1.5">
+              <div
+                className={`text-[8.5px] sm:text-[10px] font-extrabold uppercase tracking-[0.18em] text-left ${
+                  isDark ? "text-[#f0cf7b]/80" : "text-[#8a6113]"
+                }`}
+              >
+                Opponents ({opponents.length})
+              </div>
+              <div
+                className={`grid gap-1.5 ${
+                  isCompactOpps ? "grid-cols-2" : "grid-cols-1"
+                }`}
+              >
+                {opponents.map((op) => {
+                  const isOpTurn = op.id === activePlayer.id;
+                  const opCount =
+                    op.deck.length + (state.playedCards[op.id] ? 1 : 0);
+                  const isOpOut = opCount === 0;
+                  return (
+                    <div
+                      key={op.id}
+                      className={`px-2 py-1 sm:py-1.5 border rounded-none flex items-center justify-between gap-1.5 min-w-0 transition-colors ${
+                        isOpTurn
+                          ? isDark
+                            ? "bg-[#d4af5e]/16 border-[#f0cf7b]/80"
+                            : "bg-[#9c7426]/12 border-[#8a6113]"
+                          : isDark
+                            ? "bg-black/32 border-[#d4af5e]/28"
+                            : "bg-white/55 border-[#9c7426]/28"
+                      } ${isOpOut ? "opacity-45" : ""}`}
+                    >
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          style={{ backgroundColor: getAvatarPreset(op.avatarId).color }}
+                          className="w-2 h-2 rounded-full shrink-0"
+                        />
+                        <span
+                          className={`text-[9.5px] sm:text-[11px] font-bold truncate ${
+                            isDark ? "text-[#f4e7c3]" : "text-[#0f172a]"
+                          }`}
+                        >
+                          {op.name}
+                        </span>
+                      </span>
+                      <span
+                        className={`text-[9px] sm:text-[10.5px] font-extrabold tabular-nums shrink-0 ${
+                          isOpOut
+                            ? isDark
+                              ? "text-[#94a3b8]"
+                              : "text-[#64748b]"
+                            : isOpTurn
+                              ? isDark
+                                ? "text-[#f0cf7b]"
+                                : "text-[#8a6113]"
+                              : isDark
+                                ? "text-[#cbd5e1]"
+                                : "text-[#334155]"
+                        }`}
+                      >
+                        {isOpOut ? "OUT" : `${opCount}`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+
+          return (
+            <div
+              className={`w-full h-full min-h-0 flex items-center justify-center ${
+                isShortLandscape
+                  ? isFullscreen
+                    ? "pb-8"
+                    : "pb-6"
+                  : "pb-8"
+              }`}
+            >
+              <div className={`flex items-center justify-center ${onlineDims.gap}`}>
+                {/* Left: Player's own giant hero card */}
+                <div className="flex flex-col items-center gap-1 sm:gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`px-2 py-0.5 border text-[9px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em] rounded-none backdrop-blur-[2px] ${
+                        isMyTurn
+                          ? isDark
+                            ? "bg-[#d4af5e]/22 border-[#f0cf7b] text-[#fff6d6]"
+                            : "bg-[#0f172a] border-[#0f172a] text-[#fde047]"
+                          : isDark
+                            ? "bg-black/38 border-[#d4af5e]/45 text-[#f4e7c3]"
+                            : "bg-white/55 border-[#9c7426]/45 text-[#0f172a]"
+                      }`}
+                    >
+                      You • {myOnlinePlayer.name}
+                    </span>
+                  </div>
+
+                  <motion.div
+                    animate={canTapMine ? { y: [0, -4, 0] } : { y: 0 }}
+                    transition={
+                      canTapMine
+                        ? { duration: 2.1, repeat: Infinity, ease: "easeInOut" }
+                        : { type: "spring", stiffness: 260, damping: 24 }
+                    }
+                    onClick={canTapMine ? onReadyToPeek : undefined}
+                    role={canTapMine ? "button" : undefined}
+                    tabIndex={canTapMine ? 0 : undefined}
+                    onKeyDown={
+                      canTapMine
+                        ? (e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              onReadyToPeek();
+                            }
+                          }
+                        : undefined
+                    }
+                    aria-label={canTapMine ? "Tap to flip your card" : undefined}
+                    className={`relative select-none focus:outline-none ${
+                      canTapMine ? "cursor-pointer group" : ""
+                    }`}
+                  >
+                    {/* Stack depth behind hero card */}
+                    {Array.from({
+                      length: Math.min(3, Math.max(0, Math.floor(myRemaining / 4))),
+                    }).map((_, i, arr) => {
+                      const offset = (arr.length - i) * 3;
+                      return (
+                        <span
+                          key={i}
+                          aria-hidden="true"
+                          style={{ transform: `translate(${offset}px, ${offset}px)` }}
+                          className={`pointer-events-none absolute inset-0 border rounded-none ${
+                            isDark
+                              ? "bg-[#0a1426] border-[#d4af5e]/35"
+                              : "bg-[#f8f5ec] border-[#9c7426]/35"
+                          }`}
+                        />
+                      );
+                    })}
+
+                    {/* Gold active turn glow halo */}
+                    {isMyTurn && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -inset-1 border border-[#d4af5e] opacity-85 shadow-[0_0_26px_rgba(212,175,94,0.48)]"
+                      />
+                    )}
+
+                    <CharacterCard
+                      card={myOnlineCard}
+                      faceDown={!isMyCardFaceUp}
+                      size={onlineDims.cardSize}
+                      customWidth={onlineDims.cardW}
+                      customArtHeight={onlineDims.artH}
+                      hideStats
+                      showTagline={false}
+                    />
+
+                    {/* Tap to Flip prompt */}
+                    <AnimatePresence>
+                      {canTapMine && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0 }}
+                          className="pointer-events-none absolute inset-x-2 bottom-2.5 sm:bottom-4 z-20 flex justify-center"
+                        >
+                          <span
+                            className={`px-3 py-1 border text-[9px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em] rounded-none shadow-lg whitespace-nowrap transition-transform group-hover:scale-105 ${
+                              isDark
+                                ? "bg-[#091529]/95 border-[#e6be58] text-[#fff6d6]"
+                                : "bg-[#0f172a]/95 border-[#b8923e] text-[#fef9e7]"
+                            }`}
+                          >
+                            Tap to Flip
+                          </span>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
+
+                  <button
+                    type="button"
+                    onClick={() => setDeckOwnerOpenId(myOnlinePlayer.id)}
+                    className={`text-[9.5px] sm:text-[11px] font-bold tabular-nums tracking-wide cursor-pointer hover:underline ${
+                      isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
+                    }`}
+                  >
+                    {myRemaining} card{myRemaining === 1 ? "" : "s"} • View order
+                  </button>
+                </div>
+
+                {/* Right: Personal Turn / Category Selector / Waiting + Live Opponent Roster */}
+                <div
+                  style={{ width: onlineDims.panelW, height: onlineDims.stageH }}
+                  className="shrink-0 flex flex-col items-center justify-center"
+                >
+                  <AnimatePresence mode="wait">
+                    {state.phase === "choosing" && isMyTurn && topCard ? (
+                      <motion.div
+                        key={`online-choose-${state.round}`}
+                        initial={{ opacity: 0, scale: 0.96 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
+                        transition={{ duration: 0.2 }}
+                        className="w-full h-full"
+                      >
+                        <CategorySelector
+                          card={topCard}
+                          layout="duel"
+                          onSelect={onSelectCategory}
+                        />
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key={`online-status-${state.phase}-${activePlayer.id}`}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.2 }}
+                        className={`relative w-full border rounded-none p-3 sm:p-4 backdrop-blur-[4px] flex flex-col items-center text-center gap-2.5 sm:gap-3.5 ${
+                          isDark
+                            ? "bg-[#070b14]/78 border-[#d4af5e]/60 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+                            : "bg-white/76 border-[#9c7426]/55 shadow-[0_10px_24px_rgba(15,23,42,0.12)]"
+                        }`}
+                      >
+                        {/* Corner ticks */}
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute -top-px -left-px w-2 h-2 border-t border-l ${
+                            isDark ? "border-[#f0cf7b]" : "border-[#9c7426]"
+                          }`}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute -top-px -right-px w-2 h-2 border-t border-r ${
+                            isDark ? "border-[#f0cf7b]" : "border-[#9c7426]"
+                          }`}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute -bottom-px -left-px w-2 h-2 border-b border-l ${
+                            isDark ? "border-[#f0cf7b]" : "border-[#9c7426]"
+                          }`}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute -bottom-px -right-px w-2 h-2 border-b border-r ${
+                            isDark ? "border-[#f0cf7b]" : "border-[#9c7426]"
+                          }`}
+                        />
+
+                        {isCountdownPhase && selectedMeta ? (
+                          <div className="flex flex-col items-center gap-1.5">
+                            <span
+                              className={`px-3 py-0.5 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.2em] ${
+                                isDark
+                                  ? "bg-[#091529] border-[#d4af5e]/75 text-[#f4e7c3]"
+                                  : "bg-[#0f172a] border-[#0f172a] text-white"
+                              }`}
+                            >
+                              {selectedMeta.label}
+                            </span>
+                            <p
+                              className={`text-[10px] sm:text-xs font-bold uppercase tracking-[0.14em] ${
+                                isDark ? "text-[#cbd5e1]" : "text-[#475569]"
+                              }`}
+                            >
+                              Revealing all cards...
+                            </p>
+                          </div>
+                        ) : isMyTurn ? (
+                          <div className="flex flex-col items-center gap-1">
+                            <span
+                              style={{ fontFamily: "var(--font-cinzel), Georgia, serif" }}
+                              className={`text-base sm:text-xl font-black uppercase tracking-[0.14em] ${
+                                isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
+                              }`}
+                            >
+                              Your Turn
+                            </span>
+                            <p
+                              className={`text-[10px] sm:text-xs font-semibold ${
+                                isDark ? "text-[#e2e8f0]" : "text-[#334155]"
+                              }`}
+                            >
+                              Tap your card on the left to reveal &amp; pick a category
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-center gap-1.5">
+                            <span
+                              className={`text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] ${
+                                isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
+                              }`}
+                            >
+                              {activePlayer.name}&apos;s Turn
+                            </span>
+                            <p
+                              className={`text-[10px] sm:text-[11px] font-semibold flex items-center gap-1.5 ${
+                                isDark ? "text-[#cbd5e1]" : "text-[#475569]"
+                              }`}
+                            >
+                              <span>
+                                {state.phase === "choosing"
+                                  ? "Selecting a category"
+                                  : "Flipping their card"}
+                              </span>
+                              <span className="inline-flex gap-1">
+                                {[0, 1, 2].map((i) => (
+                                  <motion.span
+                                    key={i}
+                                    animate={{ opacity: [0.25, 1, 0.25] }}
+                                    transition={{
+                                      duration: 0.9,
+                                      repeat: Infinity,
+                                      delay: i * 0.2,
+                                    }}
+                                    className={`w-1.5 h-1.5 inline-block rounded-none ${
+                                      isDark ? "bg-[#f0cf7b]" : "bg-[#0f172a]"
+                                    }`}
+                                  />
+                                ))}
+                              </span>
+                            </p>
+                          </div>
+                        )}
+
+                        <span
+                          className={`w-full h-px ${
+                            isDark ? "bg-[#d4af5e]/25" : "bg-[#9c7426]/25"
+                          }`}
+                        />
+
+                        {opponentRoster}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* === DEDICATED 2-PLAYER MOBILE LANDSCAPE DUEL STAGE === */}
-        {state.phase !== "dealing" && activePlayer && isMobileDuel && (
+        {state.phase !== "dealing" && activePlayer && isMobileDuel && !isOnlinePersonalStage && (
           <div
-            className={`w-full h-full min-h-0 flex items-center justify-center ${
-              isFullscreen ? "pb-8" : "pb-7"
-            }`}
+            className={`w-full h-full min-h-0 flex items-center justify-center ${isFullscreen ? "pb-8" : "pb-7"
+              }`}
           >
             <div className={`flex items-center justify-center ${duelDims.gap}`}>
               {/* Player 1 Big Fixed Card */}
@@ -703,36 +1092,31 @@ export function BattleArena({
                       initial={{ opacity: 0, scale: 0.94 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.94 }}
-                      className={`relative w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center text-center gap-2 ${
-                        isDark
-                          ? "bg-[#070b14]/72 border-[#d4af5e]/55"
-                          : "bg-white/68 border-[#9c7426]/50"
-                      }`}
+                      className={`relative w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center text-center gap-2 ${isDark
+                        ? "bg-[#070b14]/72 border-[#d4af5e]/55"
+                        : "bg-white/68 border-[#9c7426]/50"
+                        }`}
                     >
                       <span
                         style={{ fontFamily: "var(--font-cinzel), Georgia, serif" }}
-                        className={`text-xl font-black tracking-[0.22em] ${
-                          isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
-                        }`}
+                        className={`text-xl font-black tracking-[0.22em] ${isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
+                          }`}
                       >
                         VS
                       </span>
                       <span
-                        className={`w-10 h-px ${
-                          isDark ? "bg-[#d4af5e]/45" : "bg-[#9c7426]/40"
-                        }`}
+                        className={`w-10 h-px ${isDark ? "bg-[#d4af5e]/45" : "bg-[#9c7426]/40"
+                          }`}
                       />
                       <p
-                        className={`text-[10px] font-extrabold uppercase tracking-[0.14em] leading-snug ${
-                          isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
-                        }`}
+                        className={`text-[10px] font-extrabold uppercase tracking-[0.14em] leading-snug ${isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
+                          }`}
                       >
                         {activePlayer.name}&apos;s Turn
                       </p>
                       <p
-                        className={`text-[9.5px] font-semibold leading-snug ${
-                          isDark ? "text-[#cbd5e1]" : "text-[#475569]"
-                        }`}
+                        className={`text-[9.5px] font-semibold leading-snug ${isDark ? "text-[#cbd5e1]" : "text-[#475569]"
+                          }`}
                       >
                         {!localPlayerId || activePlayer.id === localPlayerId
                           ? "Tap your card to reveal"
@@ -747,21 +1131,18 @@ export function BattleArena({
                       initial={{ opacity: 0, scale: 0.94 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.94 }}
-                      className={`w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center text-center gap-2 ${
-                        isDark
-                          ? "bg-[#070b14]/72 border-[#d4af5e]/55"
-                          : "bg-white/68 border-[#9c7426]/50"
-                      }`}
+                      className={`w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center text-center gap-2 ${isDark
+                        ? "bg-[#070b14]/72 border-[#d4af5e]/55"
+                        : "bg-white/68 border-[#9c7426]/50"
+                        }`}
                     >
                       <Bot
-                        className={`w-5 h-5 ${
-                          isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
-                        }`}
+                        className={`w-5 h-5 ${isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
+                          }`}
                       />
                       <p
-                        className={`text-[10px] font-extrabold uppercase tracking-[0.14em] ${
-                          isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
-                        }`}
+                        className={`text-[10px] font-extrabold uppercase tracking-[0.14em] ${isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
+                          }`}
                       >
                         {activePlayer.name} choosing
                       </p>
@@ -775,9 +1156,8 @@ export function BattleArena({
                               repeat: Infinity,
                               delay: i * 0.2,
                             }}
-                            className={`w-1.5 h-1.5 inline-block rounded-none ${
-                              isDark ? "bg-[#f0cf7b]" : "bg-[#0f172a]"
-                            }`}
+                            className={`w-1.5 h-1.5 inline-block rounded-none ${isDark ? "bg-[#f0cf7b]" : "bg-[#0f172a]"
+                              }`}
                           />
                         ))}
                       </span>
@@ -806,11 +1186,10 @@ export function BattleArena({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className={`w-full border rounded-none px-3 py-4 backdrop-blur-[4px] text-center text-[10px] font-extrabold uppercase tracking-[0.14em] ${
-                          isDark
-                            ? "bg-[#070b14]/72 border-[#d4af5e]/55 text-[#f7eccb]"
-                            : "bg-white/68 border-[#9c7426]/50 text-[#0f172a]"
-                        }`}
+                        className={`w-full border rounded-none px-3 py-4 backdrop-blur-[4px] text-center text-[10px] font-extrabold uppercase tracking-[0.14em] ${isDark
+                          ? "bg-[#070b14]/72 border-[#d4af5e]/55 text-[#f7eccb]"
+                          : "bg-white/68 border-[#9c7426]/50 text-[#0f172a]"
+                          }`}
                       >
                         {activePlayer.name} is selecting...
                       </motion.div>
@@ -823,25 +1202,22 @@ export function BattleArena({
                       initial={{ opacity: 0, scale: 0.94 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0 }}
-                      className={`w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center gap-1.5 text-center ${
-                        isDark
-                          ? "bg-[#070b14]/78 border-[#d4af5e]/65"
-                          : "bg-white/74 border-[#9c7426]/55"
-                      }`}
+                      className={`w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center gap-1.5 text-center ${isDark
+                        ? "bg-[#070b14]/78 border-[#d4af5e]/65"
+                        : "bg-white/74 border-[#9c7426]/55"
+                        }`}
                     >
                       <span
-                        className={`px-2.5 py-0.5 border text-[9px] font-extrabold uppercase tracking-[0.18em] ${
-                          isDark
-                            ? "bg-[#091529] border-[#d4af5e]/70 text-[#f4e7c3]"
-                            : "bg-[#0f172a] border-[#0f172a] text-white"
-                        }`}
+                        className={`px-2.5 py-0.5 border text-[9px] font-extrabold uppercase tracking-[0.18em] ${isDark
+                          ? "bg-[#091529] border-[#d4af5e]/70 text-[#f4e7c3]"
+                          : "bg-[#0f172a] border-[#0f172a] text-white"
+                          }`}
                       >
                         {selectedMeta.label}
                       </span>
                       <span
-                        className={`text-[10px] font-bold uppercase tracking-[0.16em] ${
-                          isDark ? "text-[#cbd5e1]" : "text-[#475569]"
-                        }`}
+                        className={`text-[10px] font-bold uppercase tracking-[0.16em] ${isDark ? "text-[#cbd5e1]" : "text-[#475569]"
+                          }`}
                       >
                         Revealing...
                       </span>
@@ -858,11 +1234,10 @@ export function BattleArena({
                     >
                       {selectedMeta && (
                         <div
-                          className={`px-3 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.2em] rounded-none border ${
-                            isDark
-                              ? "bg-[#091529]/90 border-[#d4af5e]/70 text-[#f4e7c3]"
-                              : "bg-[#0f172a] border-[#0f172a] text-white"
-                          }`}
+                          className={`px-3 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.2em] rounded-none border ${isDark
+                            ? "bg-[#091529]/90 border-[#d4af5e]/70 text-[#f4e7c3]"
+                            : "bg-[#0f172a] border-[#0f172a] text-white"
+                            }`}
                         >
                           {selectedMeta.label}
                         </div>
@@ -890,7 +1265,7 @@ export function BattleArena({
         )}
 
         {/* === UNIFIED FIXED-SEAT TABLE (3–6 players mobile + all players tablet/desktop) === */}
-        {state.phase !== "dealing" && activePlayer && !isMobileDuel && (
+        {state.phase !== "dealing" && activePlayer && !isMobileDuel && !isOnlinePersonalStage && (
           <div
             className={`w-full h-full min-h-0 flex flex-col items-center ${isShortLandscape
               ? "justify-between gap-1 pt-0 pb-0.5"
