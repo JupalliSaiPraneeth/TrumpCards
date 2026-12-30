@@ -1,10 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Layers, X } from "lucide-react";
 import { CharacterArt } from "./CharacterArt";
-import { ATTRIBUTE_LIST, formatAttributeValue } from "@/data/characters";
+import {
+  canUseCloudHover,
+  CLOUD_PREVIEW_EST_HEIGHT,
+  CLOUD_PREVIEW_GAP,
+  CLOUD_PREVIEW_WIDTH,
+  CloudCardShowcase,
+  type CloudPreviewState,
+} from "./CloudCardShowcase";
 import { useSiteTheme } from "@/hooks/useSiteTheme";
 import type { CharacterCard, Player } from "@/types/game";
 
@@ -35,7 +42,8 @@ export function MyDeckModal({
   onClose,
 }: MyDeckModalProps) {
   const isDark = useSiteTheme() === "mono";
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [preview, setPreview] = useState<CloudPreviewState | null>(null);
+  const [isShortLandscape, setIsShortLandscape] = useState(false);
 
   const hiddenCount = player
     ? player.deck.filter((c) => c.code === "#??").length
@@ -45,6 +53,52 @@ export function MyDeckModal({
     : 0;
 
   useEffect(() => {
+    const sync = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const isCssRotated = vh > vw && vw < 1024;
+      const effH = isCssRotated ? vw : vh;
+      setIsShortLandscape(effH <= 520);
+    };
+    sync();
+    window.addEventListener("resize", sync);
+    window.addEventListener("orientationchange", sync);
+    return () => {
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("orientationchange", sync);
+    };
+  }, []);
+
+  const handleClose = useCallback(() => {
+    setPreview(null);
+    onClose();
+  }, [onClose]);
+
+  const handleCardEnter = useCallback((card: CharacterCard, el: HTMLElement) => {
+    if (!canUseCloudHover()) return;
+    const rect = el.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    const fitsRight = rect.right + CLOUD_PREVIEW_GAP + CLOUD_PREVIEW_WIDTH <= vw - 14;
+    const side: "left" | "right" = fitsRight ? "right" : "left";
+    const rawLeft = fitsRight
+      ? rect.right + CLOUD_PREVIEW_GAP
+      : rect.left - CLOUD_PREVIEW_GAP - CLOUD_PREVIEW_WIDTH;
+    const left = Math.max(14, Math.min(rawLeft, vw - CLOUD_PREVIEW_WIDTH - 14));
+
+    const rawTop = rect.top + rect.height / 2 - CLOUD_PREVIEW_EST_HEIGHT / 2;
+    const top = Math.max(16, Math.min(rawTop, vh - CLOUD_PREVIEW_EST_HEIGHT - 16));
+
+    setPreview({ card, mode: "hover", left, top, side });
+  }, []);
+
+  const handleCardClick = useCallback((card: CharacterCard) => {
+    if (canUseCloudHover()) return;
+    setPreview({ card, mode: "modal", left: 0, top: 0, side: "right" });
+  }, []);
+
+  useEffect(() => {
     if (!open || hiddenCount === 0 || !onRefresh) return;
     onRefresh();
   }, [open, hiddenCount, onRefresh]);
@@ -52,11 +106,17 @@ export function MyDeckModal({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        if (preview?.mode === "modal") {
+          setPreview(null);
+        } else {
+          handleClose();
+        }
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, preview?.mode, handleClose]);
 
   const entries: OrderedEntry[] = (() => {
     if (!player) return [];
@@ -89,8 +149,6 @@ export function MyDeckModal({
     return list;
   })();
 
-  const selectedEntry = entries.find((e) => e.key === selectedKey) ?? null;
-
   return (
     <AnimatePresence>
       {open && player && (
@@ -100,7 +158,7 @@ export function MyDeckModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          onClick={onClose}
+          onClick={handleClose}
           className="absolute inset-0 z-[90] bg-transparent flex items-center justify-center p-2.5 sm:p-5"
         >
           <motion.div
@@ -142,16 +200,15 @@ export function MyDeckModal({
                     isDark ? "text-[#e8d9b0]/70" : "text-[#64748b]"
                   }`}
                 >
-                  Exact deck order (#1 plays first) • Tap any card to view stats
+                  Exact deck order (#1 plays first)
+                  <span className="hidden lg:inline"> • Hover any card to inspect stats</span>
+                  <span className="lg:hidden"> • Tap any card to inspect stats</span>
                 </p>
               </div>
 
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedKey(null);
-                  onClose();
-                }}
+                onClick={handleClose}
                 className={`shrink-0 p-1.5 sm:p-2 rounded-none cursor-pointer border transition-colors ${
                   isDark
                     ? "border-[#d4af5e] bg-[#091326] hover:bg-[#152646] text-[#f0cf7b]"
@@ -163,84 +220,12 @@ export function MyDeckModal({
               </button>
             </div>
 
-            {/* Optional selected card stats strip */}
-            <AnimatePresence>
-              {selectedEntry && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.18 }}
-                  className={`shrink-0 overflow-hidden border-b ${
-                    isDark
-                      ? "bg-[#091326] border-[#d4af5e]/35"
-                      : "bg-[#fef9e7] border-[#b8923e]/35"
-                  }`}
-                >
-                  <div className="px-3.5 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums border rounded-none ${
-                          isDark
-                            ? "border-[#d4af5e] text-[#f0cf7b]"
-                            : "border-[#8a6113] text-[#8a6113]"
-                        }`}
-                      >
-                        #{selectedEntry.order}
-                      </span>
-                      <span
-                        className={`text-xs sm:text-sm font-extrabold uppercase tracking-wide ${
-                          isDark ? "text-[#f8fafc]" : "text-[#0f172a]"
-                        }`}
-                      >
-                        {selectedEntry.card.name}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      {ATTRIBUTE_LIST.map((attr) => (
-                        <div
-                          key={attr.key}
-                          className={`px-1.5 sm:px-2 py-0.5 border rounded-none text-[10px] flex items-center gap-1 ${
-                            isDark
-                              ? "border-white/15 bg-white/5 text-[#cbd5e1]"
-                              : "border-[#cbd5e1] bg-white text-[#334155]"
-                          }`}
-                        >
-                          <span className="font-bold uppercase text-[9px] opacity-75">
-                            {attr.shortLabel}
-                          </span>
-                          <span
-                            className={`font-black tabular-nums ${
-                              isDark ? "text-[#f0cf7b]" : "text-[#0f172a]"
-                            }`}
-                          >
-                            {formatAttributeValue(
-                              attr.key,
-                              selectedEntry.card.attributes[attr.key]
-                            )}
-                          </span>
-                        </div>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedKey(null)}
-                        className={`ml-1 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 cursor-pointer ${
-                          isDark
-                            ? "text-[#94a3b8] hover:text-[#f0cf7b]"
-                            : "text-[#64748b] hover:text-[#0f172a]"
-                        }`}
-                      >
-                        Hide
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
             {/* Ordered Cards Grid */}
-            <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5">
+            <div
+              onScroll={() => setPreview((cur) => (cur?.mode === "hover" ? null : cur))}
+              onMouseLeave={() => setPreview((cur) => (cur?.mode === "hover" ? null : cur))}
+              className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5"
+            >
               {hiddenCount > 0 && (
                 <div
                   className={`mb-3 px-3 py-2 border rounded-none text-[11px] font-bold uppercase tracking-wider text-center ${
@@ -263,34 +248,42 @@ export function MyDeckModal({
               ) : (
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3">
                   {entries.map((entry) => {
-                    const isSelected = selectedKey === entry.key;
+                    const isPreviewed = preview?.card.id === entry.card.id;
                     const isHighlighted =
                       entry.badge === "IN PLAY" || entry.badge === "NEXT";
 
                     return (
-                      <button
+                      <div
                         key={entry.key}
-                        type="button"
-                        onClick={() =>
-                          setSelectedKey((prev) =>
-                            prev === entry.key ? null : entry.key
-                          )
-                        }
-                        style={{ backgroundColor: isDark ? "#0f1a2e" : "#ffffff" }}
-                        className={`group relative border rounded-none overflow-hidden text-left transition-all cursor-pointer flex flex-col ${
-                          isSelected
-                            ? isDark
-                              ? "border-[#f0cf7b] ring-1 ring-[#f0cf7b] shadow-[0_0_20px_rgba(240,207,123,0.3)]"
-                              : "border-[#0f172a] ring-1 ring-[#0f172a] shadow-[0_8px_20px_rgba(15,23,42,0.18)]"
-                            : isHighlighted
-                              ? isDark
-                                ? "border-[#d4af5e] shadow-[0_6px_18px_rgba(212,175,94,0.2)]"
-                                : "border-[#b8923e] shadow-[0_6px_14px_rgba(184,146,62,0.2)]"
-                              : isDark
-                                ? "border-[#d4af5e]/40 hover:border-[#f0cf7b]/80"
-                                : "border-[#cbd5e1] hover:border-[#8a6113]"
-                        }`}
+                        role="button"
+                        tabIndex={0}
+                        onMouseEnter={(e) => handleCardEnter(entry.card, e.currentTarget)}
+                        onClick={() => handleCardClick(entry.card)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleCardClick(entry.card);
+                          }
+                        }}
+                        aria-label={`Inspect ${entry.card.name} stats`}
+                        className="group cursor-pointer lg:cursor-default focus:outline-none"
                       >
+                        <div
+                          style={{ backgroundColor: isDark ? "#0f1a2e" : "#ffffff" }}
+                          className={`relative border rounded-none overflow-hidden text-left transition-[transform,border-color,box-shadow] duration-200 ease-out group-hover:-translate-y-0.5 active:scale-[0.98] flex flex-col ${
+                            isPreviewed
+                              ? isDark
+                                ? "border-[#f0cf7b] ring-1 ring-[#f0cf7b] shadow-[0_0_20px_rgba(240,207,123,0.3)]"
+                                : "border-[#0f172a] ring-1 ring-[#0f172a] shadow-[0_8px_20px_rgba(15,23,42,0.18)]"
+                              : isHighlighted
+                                ? isDark
+                                  ? "border-[#d4af5e] shadow-[0_6px_18px_rgba(212,175,94,0.2)]"
+                                  : "border-[#b8923e] shadow-[0_6px_14px_rgba(184,146,62,0.2)]"
+                                : isDark
+                                  ? "border-[#d4af5e]/40 hover:border-[#f0cf7b]/80"
+                                  : "border-[#cbd5e1] hover:border-[#8a6113]"
+                          }`}
+                        >
                         {/* Artwork with Order & Status Badges */}
                         <div
                           style={{
@@ -353,13 +346,21 @@ export function MyDeckModal({
                             {entry.card.name}
                           </h3>
                         </div>
-                      </button>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
               )}
             </div>
           </motion.div>
+
+          <CloudCardShowcase
+            preview={preview}
+            clipId="doraemon-cloud-clip-mydeck"
+            compactLandscape={isShortLandscape}
+            onClose={() => setPreview(null)}
+          />
         </motion.div>
       )}
     </AnimatePresence>

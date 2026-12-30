@@ -194,7 +194,9 @@ export function BattleArena({
   // [BIG P1 CARD] [CENTER VS / FULL CATEGORY / RESULT PANEL] [BIG P2 CARD]
   const isMobileDuel = isShortLandscape && playerCount === 2;
 
-  // Dedicated personal cockpit for ONLINE multiplayer on mobile & tablet devices ONLY
+  // Dedicated personal cockpit for:
+  // - ONLINE multiplayer (any player count) on mobile & tablet
+  // - OFFLINE 2-player matches (vs AI & Pass-and-Play) on mobile & tablet
   // (Laptops & large monitors keep the existing multi-seat table unchanged!)
   const myOnlinePlayer = localPlayerId
     ? state.players.find((p) => p.id === localPlayerId) ?? null
@@ -202,13 +204,24 @@ export function BattleArena({
   const myOnlineCard = myOnlinePlayer
     ? (state.playedCards[myOnlinePlayer.id] ?? myOnlinePlayer.deck[0] ?? null)
     : null;
-  const isOnlinePersonalStage = Boolean(
-    localPlayerId &&
+
+  const isOffline2PPersonal = !localPlayerId && playerCount === 2;
+  const personalPlayer = localPlayerId
+    ? myOnlinePlayer
+    : isOffline2PPersonal
+      ? state.mode === "single"
+        ? state.players.find((p) => !p.isAI) ?? null
+        : activePlayer ?? null
+      : null;
+  const personalCard = personalPlayer
+    ? (state.playedCards[personalPlayer.id] ?? personalPlayer.deck[0] ?? null)
+    : null;
+  const isPersonalStage = Boolean(
     !isDesktopView &&
-    !isRevealPhase &&
-    state.phase !== "dealing" &&
-    myOnlinePlayer &&
-    myOnlineCard
+      !isRevealPhase &&
+      state.phase !== "dealing" &&
+      personalPlayer &&
+      personalCard
   );
 
   const onlineDims = (() => {
@@ -714,16 +727,20 @@ export function BattleArena({
           </div>
         )}
 
-        {/* === PERSONAL ONLINE COCKPIT (Mobile & Tablet only — laptops/monitors keep full table!) === */}
-        {state.phase !== "dealing" && activePlayer && isOnlinePersonalStage && myOnlinePlayer && myOnlineCard && (() => {
-          const isMyTurn = activePlayer.id === myOnlinePlayer.id;
-          const myPlayed = state.playedCards[myOnlinePlayer.id];
-          const myRemaining = myOnlinePlayer.deck.length + (myPlayed ? 1 : 0);
-          const canTapMine = isMyTurn && state.phase === "turn_intro" && !myOnlinePlayer.isAI;
-          // On your own device in online mode, see your card immediately while waiting for opponents
+        {/* === PERSONAL COCKPIT (Online any-count + Offline 2P on Mobile & Tablet only!) === */}
+        {state.phase !== "dealing" && activePlayer && isPersonalStage && personalPlayer && personalCard && (() => {
+          const isMyTurn = activePlayer.id === personalPlayer.id;
+          const isOfflinePassPlay = !localPlayerId && state.mode === "multi";
+          const myPlayed = state.playedCards[personalPlayer.id];
+          const myRemaining = personalPlayer.deck.length + (myPlayed ? 1 : 0);
+          const canTapMine = isMyTurn && state.phase === "turn_intro" && !personalPlayer.isAI;
+          // In online mode & offline vs-AI, show your own card immediately while waiting for opponents/AI.
+          // In Pass-and-Play (shared device), keep card face-down on turn_intro until tapped.
           const isMyCardFaceUp =
-            !isMyTurn || state.phase === "choosing" || isCountdownPhase;
-          const opponents = state.players.filter((p) => p.id !== myOnlinePlayer.id);
+            (!isOfflinePassPlay && !isMyTurn) ||
+            state.phase === "choosing" ||
+            isCountdownPhase;
+          const opponents = state.players.filter((p) => p.id !== personalPlayer.id);
           const isCompactOpps = opponents.length >= 3;
 
           const opponentRoster = (
@@ -813,7 +830,9 @@ export function BattleArena({
                           : "bg-white/55 border-[#9c7426]/45 text-[#0f172a]"
                         }`}
                     >
-                      You • {myOnlinePlayer.name}
+                      {isOfflinePassPlay
+                        ? personalPlayer.name
+                        : `You • ${personalPlayer.name}`}
                     </span>
                   </div>
 
@@ -868,7 +887,7 @@ export function BattleArena({
                     )}
 
                     <CharacterCard
-                      card={myOnlineCard}
+                      card={personalCard}
                       faceDown={!isMyCardFaceUp}
                       size={onlineDims.cardSize}
                       customWidth={onlineDims.cardW}
@@ -901,7 +920,7 @@ export function BattleArena({
 
                   <button
                     type="button"
-                    onClick={() => setDeckOwnerOpenId(myOnlinePlayer.id)}
+                    onClick={() => setDeckOwnerOpenId(personalPlayer.id)}
                     className={`text-[9.5px] sm:text-[11px] font-bold tabular-nums tracking-wide cursor-pointer hover:underline ${isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
                       }`}
                   >
@@ -931,10 +950,12 @@ export function BattleArena({
                         />
                       </motion.div>
                     ) : !isMyTurn &&
-                      (state.phase === "turn_intro" || state.phase === "choosing") &&
-                      myOnlineCard.code !== "#??" ? (
+                      (state.phase === "turn_intro" ||
+                        state.phase === "choosing" ||
+                        state.phase === "ai_thinking") &&
+                      personalCard.code !== "#??" ? (
                       <motion.div
-                        key={`online-peek-locked-${state.round}-${state.phase}`}
+                        key={`personal-peek-locked-${state.round}-${state.phase}`}
                         initial={{ opacity: 0, scale: 0.97 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.97 }}
@@ -942,11 +963,11 @@ export function BattleArena({
                         className="w-full h-full"
                       >
                         <CategorySelector
-                          card={myOnlineCard}
+                          card={personalCard}
                           layout="duel"
                           disabled
                           statusBadge={
-                            state.phase === "choosing"
+                            state.phase === "ai_thinking" || state.phase === "choosing"
                               ? `${activePlayer.name} picking...`
                               : `${activePlayer.name}'s turn`
                           }
@@ -1011,7 +1032,7 @@ export function BattleArena({
                               className={`text-base sm:text-xl font-black uppercase tracking-[0.14em] ${isDark ? "text-[#f0cf7b]" : "text-[#8a6113]"
                                 }`}
                             >
-                              Your Turn
+                              {isOfflinePassPlay ? `${personalPlayer.name}'s Turn` : "Your Turn"}
                             </span>
                             <p
                               className={`text-[10px] sm:text-xs font-semibold ${isDark ? "text-[#e2e8f0]" : "text-[#334155]"
@@ -1071,8 +1092,8 @@ export function BattleArena({
           );
         })()}
 
-        {/* === DEDICATED 2-PLAYER MOBILE LANDSCAPE DUEL STAGE === */}
-        {state.phase !== "dealing" && activePlayer && isMobileDuel && !isOnlinePersonalStage && (
+        {/* === DEDICATED 2-PLAYER MOBILE LANDSCAPE DUEL STAGE (reveal showdown) === */}
+        {state.phase !== "dealing" && activePlayer && isMobileDuel && !isPersonalStage && (
           <div
             className={`w-full h-full min-h-0 flex items-center justify-center ${isFullscreen ? "pb-8" : "pb-7"
               }`}
@@ -1268,7 +1289,7 @@ export function BattleArena({
         )}
 
         {/* === UNIFIED FIXED-SEAT TABLE (3–6 players mobile + all players tablet/desktop) === */}
-        {state.phase !== "dealing" && activePlayer && !isMobileDuel && !isOnlinePersonalStage && (
+        {state.phase !== "dealing" && activePlayer && !isMobileDuel && !isPersonalStage && (
           <div
             className={`w-full h-full min-h-0 flex flex-col items-center ${isShortLandscape
               ? "justify-between gap-1 pt-0 pb-0.5"

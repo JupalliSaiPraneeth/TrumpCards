@@ -6,7 +6,9 @@ import {
   HelpCircle,
   Home,
   Layers,
+  Maximize2,
   Menu,
+  Minimize2,
   Moon,
   RotateCcw,
   Sun,
@@ -15,6 +17,16 @@ import {
   X,
 } from "lucide-react";
 import type { ScreenMode, SiteTheme } from "@/types/game";
+
+interface FullscreenDocument extends Document {
+  webkitFullscreenEnabled?: boolean;
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+}
+
+interface FullscreenElement extends HTMLElement {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+}
 
 interface GameHeaderProps {
   screen: ScreenMode;
@@ -59,11 +71,50 @@ export function GameHeader({
   onOpenMyCards,
 }: GameHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [canFullscreen, setCanFullscreen] = useState(true);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const isDark = theme === "mono";
   const isRoyalOverlay = screen === "home" || screen === "gameover";
   const utilBtn = isDark ? ROYAL_ICON_BTN : LIGHT_ICON_BTN;
+
+  useEffect(() => {
+    const sync = () => {
+      const doc = document as FullscreenDocument;
+      const el = document.documentElement as FullscreenElement;
+      const supported = Boolean(el.requestFullscreen || el.webkitRequestFullscreen);
+      setCanFullscreen(supported);
+      setIsFullscreen(Boolean(doc.fullscreenElement || doc.webkitFullscreenElement));
+    };
+
+    const init = window.setTimeout(sync, 0);
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("webkitfullscreenchange", sync);
+    return () => {
+      window.clearTimeout(init);
+      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("webkitfullscreenchange", sync);
+    };
+  }, []);
+
+  const handleToggleFullscreen = () => {
+    const doc = document as FullscreenDocument;
+    const el = document.documentElement as FullscreenElement;
+    const active = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+
+    if (active) {
+      if (doc.exitFullscreen) {
+        void doc.exitFullscreen().catch(() => {});
+      } else if (doc.webkitExitFullscreen) {
+        void doc.webkitExitFullscreen();
+      }
+    } else if (el.requestFullscreen) {
+      void el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    } else if (el.webkitRequestFullscreen) {
+      void el.webkitRequestFullscreen();
+    }
+  };
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -210,6 +261,21 @@ export function GameHeader({
             </button>
           )}
 
+          {canFullscreen && (
+            <button
+              onClick={handleToggleFullscreen}
+              className={utilBtn}
+              title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+              aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-3.5 h-3.5" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5" />
+              )}
+            </button>
+          )}
+
           <button
             onClick={onToggleMute}
             className={utilBtn}
@@ -288,6 +354,25 @@ export function GameHeader({
                   </>
                 )}
               </button>
+
+              {canFullscreen && (
+                <button
+                  onClick={() => runAction(handleToggleFullscreen)}
+                  className={menuItemClass}
+                >
+                  {isFullscreen ? (
+                    <>
+                      <Minimize2 className="w-4 h-4 shrink-0" />
+                      <span>Exit Fullscreen</span>
+                    </>
+                  ) : (
+                    <>
+                      <Maximize2 className="w-4 h-4 shrink-0" />
+                      <span>Fullscreen</span>
+                    </>
+                  )}
+                </button>
+              )}
 
               <button
                 onClick={() => runAction(onOpenRules)}
