@@ -304,7 +304,7 @@ export function CloudCardShowcase({
             }}
             className="relative w-full h-full overflow-hidden"
           >
-            <div className="preview-art-zoom w-full h-full will-change-transform">
+            <div className="preview-art-zoom w-full h-full">
               <CharacterArt
                 characterId={preview.card.id}
                 imageUrl={preview.card.imageUrl}

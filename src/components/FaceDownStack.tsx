@@ -38,14 +38,14 @@ export function FaceDownStack({
     <div className="flex flex-col items-center gap-1.5 sm:gap-2 shrink-0">
       {/* Player label chip */}
       <span
-        className={`px-2.5 py-0.5 border font-bold uppercase tracking-wider truncate rounded-none max-w-full leading-tight backdrop-blur-[2px] text-[10px] sm:text-xs ${
+        className={`px-2.5 py-0.5 border font-bold uppercase tracking-wider truncate rounded-none max-w-full leading-tight text-[10px] sm:text-xs ${
           isActive
             ? isDark
-              ? "bg-black/45 border-[#d4af5e]/80 text-[#f7eccb]"
-              : "bg-white/55 border-[#9c7426]/80 text-[#0f172a]"
+              ? "bg-black/60 border-[#d4af5e]/80 text-[#f7eccb]"
+              : "bg-white/75 border-[#9c7426]/80 text-[#0f172a]"
             : isDark
-              ? "bg-black/30 border-[#d4af5e]/35 text-[#cbd5e1]"
-              : "bg-white/35 border-[#9c7426]/35 text-[#334155]"
+              ? "bg-black/45 border-[#d4af5e]/35 text-[#cbd5e1]"
+              : "bg-white/60 border-[#9c7426]/35 text-[#334155]"
         }`}
       >
         {label}

@@ -47,12 +47,12 @@ interface GameHeaderProps {
 const ROYAL_ICON_BTN =
   "px-2.5 sm:px-3 lg:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-xs lg:text-[13px] font-bold uppercase tracking-wider rounded-none flex items-center gap-1.5 cursor-pointer " +
   "text-[#f4e7c3] hover:text-[#fff8dc] border border-[#d4af5e]/50 " +
-  "bg-black/28 hover:bg-black/48 backdrop-blur-[3px] transition-colors";
+  "bg-black/48 hover:bg-black/68 transition-colors";
 
 const LIGHT_ICON_BTN =
   "px-2.5 sm:px-3 lg:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-xs lg:text-[13px] font-bold uppercase tracking-wider rounded-none flex items-center gap-1.5 cursor-pointer " +
   "text-[#1e293b] hover:text-[#0f172a] border border-[#9c7426]/45 " +
-  "bg-white/32 hover:bg-white/55 backdrop-blur-[3px] transition-colors";
+  "bg-white/65 hover:bg-white/85 transition-colors";
 
 /** Minimal header: hamburger menu on mobile (portrait & landscape), inline controls on tablet/desktop. */
 export function GameHeader({
@@ -161,10 +161,10 @@ export function GameHeader({
           <>
             <button
               onClick={onGoHome}
-              className={`header-desktop-only px-3 lg:px-3.5 py-2 lg:py-2.5 text-xs lg:text-[13px] font-bold uppercase tracking-wider rounded-none items-center gap-1.5 cursor-pointer border -mr-px transition-colors backdrop-blur-[3px] ${
+              className={`header-desktop-only px-3 lg:px-3.5 py-2 lg:py-2.5 text-xs lg:text-[13px] font-bold uppercase tracking-wider rounded-none items-center gap-1.5 cursor-pointer border -mr-px transition-colors ${
                 isDark
-                  ? "bg-black/28 hover:bg-black/48 text-[#f4e7c3] border-[#d4af5e]/50"
-                  : "bg-white/32 hover:bg-white/55 text-[#1e293b] border-[#9c7426]/45"
+                  ? "bg-black/48 hover:bg-black/68 text-[#f4e7c3] border-[#d4af5e]/50"
+                  : "bg-white/65 hover:bg-white/85 text-[#1e293b] border-[#9c7426]/45"
               }`}
               title="Home"
             >
@@ -174,10 +174,10 @@ export function GameHeader({
 
             {screen === "battle" && (
               <div
-                className={`border px-2.5 sm:px-3 lg:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-[11px] sm:text-xs lg:text-[13px] font-extrabold flex items-center gap-1.5 sm:gap-2 rounded-none tabular-nums backdrop-blur-[3px] ${
+                className={`border px-2.5 sm:px-3 lg:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-[11px] sm:text-xs lg:text-[13px] font-extrabold flex items-center gap-1.5 sm:gap-2 rounded-none tabular-nums ${
                   isDark
-                    ? "bg-black/28 border-[#d4af5e]/50 text-[#f7eccb]"
-                    : "bg-white/32 border-[#9c7426]/45 text-[#0f172a]"
+                    ? "bg-black/48 border-[#d4af5e]/50 text-[#f7eccb]"
+                    : "bg-white/65 border-[#9c7426]/45 text-[#0f172a]"
                 }`}
               >
                 <span>Round {round}</span>
@@ -196,10 +196,10 @@ export function GameHeader({
             {screen === "battle" && onRestart && (
               <button
                 onClick={onRestart}
-                className={`header-desktop-only border border-l-0 px-3 lg:px-3.5 py-2 lg:py-2.5 text-xs lg:text-[13px] font-bold rounded-none items-center gap-1.5 cursor-pointer transition-colors backdrop-blur-[3px] ${
+                className={`header-desktop-only border border-l-0 px-3 lg:px-3.5 py-2 lg:py-2.5 text-xs lg:text-[13px] font-bold rounded-none items-center gap-1.5 cursor-pointer transition-colors ${
                   isDark
-                    ? "bg-black/28 hover:bg-black/48 border-[#d4af5e]/50 text-[#f4e7c3]"
-                    : "bg-white/32 hover:bg-white/55 border-[#9c7426]/45 text-[#1e293b]"
+                    ? "bg-black/48 hover:bg-black/68 border-[#d4af5e]/50 text-[#f4e7c3]"
+                    : "bg-white/65 hover:bg-white/85 border-[#9c7426]/45 text-[#1e293b]"
                 }`}
                 title="Reshuffle & restart"
               >
@@ -211,10 +211,10 @@ export function GameHeader({
             {screen === "battle" && onOpenMyCards && myCardsCount > 0 && (
               <button
                 onClick={onOpenMyCards}
-                className={`border border-l-0 px-2.5 sm:px-3 lg:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-[11px] sm:text-xs lg:text-[13px] font-bold uppercase tracking-wider rounded-none flex items-center gap-1.5 cursor-pointer transition-colors backdrop-blur-[3px] tabular-nums ${
+                className={`border border-l-0 px-2.5 sm:px-3 lg:px-3.5 py-1.5 sm:py-2 lg:py-2.5 text-[11px] sm:text-xs lg:text-[13px] font-bold uppercase tracking-wider rounded-none flex items-center gap-1.5 cursor-pointer transition-colors tabular-nums ${
                   isDark
-                    ? "bg-black/28 hover:bg-black/48 border-[#d4af5e]/50 text-[#f0cf7b] hover:text-[#fff8dc]"
-                    : "bg-white/32 hover:bg-white/55 border-[#9c7426]/45 text-[#8a6113] hover:text-[#0f172a]"
+                    ? "bg-black/48 hover:bg-black/68 border-[#d4af5e]/50 text-[#f0cf7b] hover:text-[#fff8dc]"
+                    : "bg-white/65 hover:bg-white/85 border-[#9c7426]/45 text-[#8a6113] hover:text-[#0f172a]"
                 }`}
                 title="View your cards in order"
               >

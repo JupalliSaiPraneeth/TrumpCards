@@ -22,8 +22,8 @@ export function Countdown({ value, category }: CountdownProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className={`fixed inset-0 z-40 pointer-events-none flex flex-col items-center justify-center backdrop-blur-[3px] ${
-            isDark ? "bg-black/55" : "bg-white/60"
+          className={`fixed inset-0 z-40 pointer-events-none flex flex-col items-center justify-center ${
+            isDark ? "bg-black/62" : "bg-white/68"
           }`}
         >
           {catMeta && (

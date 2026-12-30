@@ -199,23 +199,39 @@ export function useOnlineRoom() {
       };
     }
 
-    // Serverless / Redis mode: lightweight version-checked polling
+    // Serverless / Redis mode: adaptive version-checked polling (paused while tab is hidden)
     let timer: number | null = null;
     const scheduleNext = () => {
       if (cancelled) return;
       const cur = snapshotRef.current;
-      const phase = cur?.gameState?.phase;
+      const gs = cur?.gameState;
+      const phase = gs?.phase;
       const phaseEndsAt = cur?.phaseEndsAt ?? null;
       const isLobby = !cur || cur.status === "lobby";
       const isFinished = cur?.status === "finished";
+      const isMyActionTurn = Boolean(
+        gs &&
+          gs.activePlayerId === session.playerId &&
+          (phase === "turn_intro" || phase === "choosing")
+      );
 
-      let delay = isFinished ? 4000 : isLobby ? 1400 : 850;
+      let delay = isFinished
+        ? 5000
+        : isLobby
+          ? 1800
+          : isMyActionTurn
+            ? 2500
+            : 1400;
       if (phaseEndsAt && (phase === "dealing" || phase === "countdown" || phase === "collecting")) {
-        delay = Math.max(80, Math.min(delay, phaseEndsAt - Date.now() + 40));
+        delay = Math.max(80, Math.min(delay, phaseEndsAt - Date.now() + 60));
       }
 
       timer = window.setTimeout(async () => {
         if (cancelled) return;
+        if (document.hidden) {
+          scheduleNext();
+          return;
+        }
         try {
           await fetchSnapshot(session, false);
         } catch {

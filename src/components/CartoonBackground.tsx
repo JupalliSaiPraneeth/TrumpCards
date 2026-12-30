@@ -39,7 +39,7 @@ export function CartoonBackground({
           alt={isDark ? "Dark portrait background" : "Light portrait background"}
           fill
           priority
-          sizes="100vw"
+          sizes="(orientation: portrait) 100vw, 1px"
           className="hidden portrait:block object-fill select-none"
           draggable={false}
         />
@@ -52,7 +52,7 @@ export function CartoonBackground({
         alt={isDark ? "Dark theme background" : "Light theme background"}
         fill
         priority
-        sizes="100vw"
+        sizes={forceLandscape ? "100vw" : "(orientation: landscape) 100vw, 1px"}
         className={`${forceLandscape ? "block" : "hidden landscape:block"} object-fill select-none`}
         draggable={false}
       />

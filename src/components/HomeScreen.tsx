@@ -256,8 +256,6 @@ export function HomeScreen({
 
     const deckX = gsap.quickTo(deck, "x", { duration: 0.6, ease: "power3.out" });
     const deckY = gsap.quickTo(deck, "y", { duration: 0.6, ease: "power3.out" });
-    const deckRX = gsap.quickTo(deck, "rotateX", { duration: 0.6, ease: "power3.out" });
-    const deckRY = gsap.quickTo(deck, "rotateY", { duration: 0.6, ease: "power3.out" });
     const fanX = gsap.quickTo(fan, "x", { duration: 0.8, ease: "power3.out" });
     const fanY = gsap.quickTo(fan, "y", { duration: 0.8, ease: "power3.out" });
 
@@ -268,8 +266,13 @@ export function HomeScreen({
       const ny = (e.clientY - rect.top) / rect.height - 0.5;
       deckX(nx * 14);
       deckY(ny * 8);
-      deckRY(nx * 8);
-      deckRX(-ny * 6);
+      gsap.to(deck, {
+        rotationY: nx * 8,
+        rotationX: -ny * 6,
+        duration: 0.6,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
       fanX(-nx * 10);
       fanY(-ny * 6);
     };
@@ -277,8 +280,13 @@ export function HomeScreen({
     const onLeave = () => {
       deckX(0);
       deckY(0);
-      deckRX(0);
-      deckRY(0);
+      gsap.to(deck, {
+        rotationX: 0,
+        rotationY: 0,
+        duration: 0.6,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
       fanX(0);
       fanY(0);
     };
@@ -358,7 +366,7 @@ export function HomeScreen({
             key={idx}
             aria-hidden="true"
             style={char === " " ? undefined : charStyle}
-            className="hero-char inline-block will-change-transform"
+            className="hero-char inline-block"
           >
             {char === " " ? "\u00A0" : char}
           </span>
@@ -391,7 +399,7 @@ export function HomeScreen({
             <div
               key={card.id}
               data-ghost={card.id}
-              className={`hero-ghost absolute w-[184px] h-[264px] sm:w-[206px] sm:h-[296px] rounded-none border p-[6px] will-change-transform ${
+              className={`hero-ghost absolute w-[184px] h-[264px] sm:w-[206px] sm:h-[296px] rounded-none border p-[6px] ${
                 isDark
                   ? "border-[#d4af5e]/60 bg-[#0b1830]/25"
                   : "border-[#b8923e]/55 bg-white/45"
@@ -411,7 +419,7 @@ export function HomeScreen({
         </div>
 
         {/* Live interactive riffle ShuffleDeck with /backsidecard.png */}
-        <div ref={deckFloatRef} className="hero-deck relative z-10 will-change-transform">
+        <div ref={deckFloatRef} className="hero-deck relative z-10">
           <div
             className="hero-deck-float"
             style={{

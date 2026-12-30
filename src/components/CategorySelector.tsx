@@ -54,10 +54,10 @@ export function CategorySelector({
   if (layout === "duel") {
     return (
       <div
-        className={`relative w-full h-full border rounded-none px-2 py-1.5 backdrop-blur-[4px] flex flex-col justify-between transition-colors ${
+        className={`relative w-full h-full border rounded-none px-2 py-1.5 flex flex-col justify-between transition-colors ${
           isDark
-            ? "bg-[#070b14]/78 border-[#d4af5e]/60 shadow-[0_10px_28px_rgba(0,0,0,0.45)]"
-            : "bg-white/74 border-[#9c7426]/55 shadow-[0_8px_22px_rgba(15,23,42,0.12)]"
+            ? "bg-[#070b14]/86 border-[#d4af5e]/60 shadow-[0_10px_28px_rgba(0,0,0,0.45)]"
+            : "bg-white/88 border-[#9c7426]/55 shadow-[0_8px_22px_rgba(15,23,42,0.12)]"
         }`}
       >
         {/* Subtle luxury corner ticks */}
@@ -179,12 +179,12 @@ export function CategorySelector({
   if (layout === "bar") {
     return (
       <div
-        className={`w-full max-w-4xl lg:max-w-[1060px] mx-auto border rounded-none backdrop-blur-[3px] transition-colors ${
+        className={`w-full max-w-4xl lg:max-w-[1060px] mx-auto border rounded-none transition-colors ${
           compact ? "px-1.5 py-1" : "p-1.5 sm:p-2 lg:px-4 lg:py-3.5"
         } ${
           isDark
-            ? "bg-black/38 border-[#d4af5e]/55"
-            : "bg-white/42 border-[#9c7426]/50"
+            ? "bg-[#070b14]/82 border-[#d4af5e]/55"
+            : "bg-white/84 border-[#9c7426]/50"
         }`}
       >
         <div
@@ -289,7 +289,7 @@ export function CategorySelector({
 
   return (
     <div
-      className={`border rounded-none p-2.5 sm:p-4 lg:p-5 w-full max-w-[350px] sm:max-w-sm backdrop-blur-md transition-colors ${
+      className={`border rounded-none p-2.5 sm:p-4 lg:p-5 w-full max-w-[350px] sm:max-w-sm transition-colors ${
         isDark
           ? "bg-[#151821] border-[#2d3240] shadow-[0_24px_56px_rgba(0,0,0,0.6)]"
           : "bg-white/95 border-[#cbd5e1] shadow-[0_18px_44px_rgba(15,23,42,0.14)]"

@@ -515,7 +515,7 @@ export function BattleArena({
       >
         {/* Fixed player nameplate */}
         <span
-          className={`px-2 sm:px-2.5 lg:px-3.5 py-[1px] sm:py-0.5 lg:py-1 border font-bold uppercase tracking-wider truncate rounded-none max-w-full leading-tight backdrop-blur-[2px] transition-all ${isInactiveShaded ? "opacity-65" : "opacity-100"
+          className={`px-2 sm:px-2.5 lg:px-3.5 py-[1px] sm:py-0.5 lg:py-1 border font-bold uppercase tracking-wider truncate rounded-none max-w-full leading-tight transition-all ${isInactiveShaded ? "opacity-65" : "opacity-100"
             } ${seatCardSize === "xs"
               ? "text-[8px] sm:text-[10px] lg:text-[12px]"
               : "text-[9px] sm:text-xs lg:text-[13px]"
@@ -607,7 +607,7 @@ export function BattleArena({
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.25 }}
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-20 bg-black/50 backdrop-blur-[0.5px]"
+                className="pointer-events-none absolute inset-0 z-20 bg-black/52"
               />
             )}
           </AnimatePresence>
@@ -676,7 +676,7 @@ export function BattleArena({
       {/* Minimal translucent single-strip scoreboard bar */}
       <section
         aria-label="Players"
-        className={`shrink-0 mx-auto max-w-full border rounded-none overflow-hidden backdrop-blur-[2px] ${isShortLandscape ? "w-auto" : "w-full sm:w-auto"
+        className={`shrink-0 mx-auto max-w-full border rounded-none overflow-hidden ${isShortLandscape ? "w-auto" : "w-full sm:w-auto"
           } ${playersGridClass} ${isDark
             ? "bg-black/26 border-[#d4af5e]/45"
             : "bg-white/26 border-[#9c7426]/40"
@@ -745,7 +745,7 @@ export function BattleArena({
               />
             </div>
             <div
-              className={`shrink-0 text-center border rounded-none backdrop-blur-[3px] ${isShortLandscape ? "px-4 py-1.5" : "px-4 sm:px-5 py-2 sm:py-2.5"
+              className={`shrink-0 text-center border rounded-none ${isShortLandscape ? "px-4 py-1.5" : "px-4 sm:px-5 py-2 sm:py-2.5"
                 } ${isDark
                   ? "bg-black/38 border-[#d4af5e]/55"
                   : "bg-white/45 border-[#9c7426]/50"
@@ -866,7 +866,7 @@ export function BattleArena({
                 <div className="flex flex-col items-center gap-1 sm:gap-1.5 shrink-0">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`px-2 py-0.5 border text-[9px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em] rounded-none backdrop-blur-[2px] ${isMyTurn
+                      className={`px-2 py-0.5 border text-[9px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em] rounded-none ${isMyTurn
                         ? isDark
                           ? "bg-[#d4af5e]/22 border-[#f0cf7b] text-[#fff6d6]"
                           : "bg-[#0f172a] border-[#0f172a] text-[#fde047]"
@@ -1026,7 +1026,7 @@ export function BattleArena({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -4 }}
                         transition={{ duration: 0.2 }}
-                        className={`relative w-full border rounded-none p-3 sm:p-4 backdrop-blur-[4px] flex flex-col items-center text-center gap-2.5 sm:gap-3.5 ${isDark
+                        className={`relative w-full border rounded-none p-3 sm:p-4 flex flex-col items-center text-center gap-2.5 sm:gap-3.5 ${isDark
                           ? "bg-[#070b14]/78 border-[#d4af5e]/60 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
                           : "bg-white/76 border-[#9c7426]/55 shadow-[0_10px_24px_rgba(15,23,42,0.12)]"
                           }`}
@@ -1183,7 +1183,7 @@ export function BattleArena({
                         initial={{ opacity: 0, scale: 0.94 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.94 }}
-                        className={`relative w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center text-center gap-2 ${isDark
+                        className={`relative w-full border rounded-none px-3 py-4 flex flex-col items-center text-center gap-2 ${isDark
                           ? "bg-[#070b14]/72 border-[#d4af5e]/55"
                           : "bg-white/68 border-[#9c7426]/50"
                           }`}
@@ -1223,7 +1223,7 @@ export function BattleArena({
                       initial={{ opacity: 0, scale: 0.94 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.94 }}
-                      className={`w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center text-center gap-2 ${isDark
+                      className={`w-full border rounded-none px-3 py-4 flex flex-col items-center text-center gap-2 ${isDark
                         ? "bg-[#070b14]/72 border-[#d4af5e]/55"
                         : "bg-white/68 border-[#9c7426]/50"
                         }`}
@@ -1295,7 +1295,7 @@ export function BattleArena({
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className={`w-full border rounded-none px-3 py-4 backdrop-blur-[4px] text-center text-[10px] font-extrabold uppercase tracking-[0.14em] ${isDark
+                        className={`w-full border rounded-none px-3 py-4 text-center text-[10px] font-extrabold uppercase tracking-[0.14em] ${isDark
                           ? "bg-[#070b14]/72 border-[#d4af5e]/55 text-[#f7eccb]"
                           : "bg-white/68 border-[#9c7426]/50 text-[#0f172a]"
                           }`}
@@ -1311,7 +1311,7 @@ export function BattleArena({
                       initial={{ opacity: 0, scale: 0.94 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0 }}
-                      className={`w-full border rounded-none px-3 py-4 backdrop-blur-[4px] flex flex-col items-center gap-1.5 text-center ${isDark
+                      className={`w-full border rounded-none px-3 py-4 flex flex-col items-center gap-1.5 text-center ${isDark
                         ? "bg-[#070b14]/78 border-[#d4af5e]/65"
                         : "bg-white/74 border-[#9c7426]/55"
                         }`}
@@ -1450,9 +1450,9 @@ export function BattleArena({
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -4 }}
-                      className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] text-center ${isDark
-                        ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
-                        : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
+                      className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none text-center ${isDark
+                        ? "bg-black/48 border-[#d4af5e]/55 text-[#f7eccb]"
+                        : "bg-white/70 border-[#9c7426]/50 text-[#0f172a]"
                         }`}
                     >
                       {!localPlayerId || activePlayer.id === localPlayerId
@@ -1468,9 +1468,9 @@ export function BattleArena({
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
-                    className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] flex items-center gap-2 ${isDark
-                      ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
-                      : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
+                    className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none flex items-center gap-2 ${isDark
+                      ? "bg-black/48 border-[#d4af5e]/55 text-[#f7eccb]"
+                      : "bg-white/70 border-[#9c7426]/50 text-[#0f172a]"
                       }`}
                   >
                     <Bot
@@ -1537,9 +1537,9 @@ export function BattleArena({
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
-                      className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] text-center ${isDark
-                        ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
-                        : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
+                      className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none text-center ${isDark
+                        ? "bg-black/48 border-[#d4af5e]/55 text-[#f7eccb]"
+                        : "bg-white/70 border-[#9c7426]/50 text-[#0f172a]"
                         }`}
                     >
                       {activePlayer.name} is selecting a category...
@@ -1553,9 +1553,9 @@ export function BattleArena({
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none backdrop-blur-[3px] ${isDark
-                      ? "bg-black/32 border-[#d4af5e]/55 text-[#f7eccb]"
-                      : "bg-white/40 border-[#9c7426]/50 text-[#0f172a]"
+                    className={`px-3.5 sm:px-4 py-1.5 sm:py-2 border text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.16em] rounded-none ${isDark
+                      ? "bg-black/48 border-[#d4af5e]/55 text-[#f7eccb]"
+                      : "bg-white/70 border-[#9c7426]/50 text-[#0f172a]"
                       }`}
                   >
                     Revealing {selectedMeta.label}...

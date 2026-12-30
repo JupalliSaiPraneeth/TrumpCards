@@ -92,7 +92,6 @@ export function WinnerCrest({
             src={badgeSrc}
             alt={badgeAlt}
             fill
-            priority
             sizes="300px"
             className="object-contain select-none pointer-events-none"
             draggable={false}
@@ -140,7 +139,6 @@ export function WinnerCrest({
           src={badgeSrc}
           alt={badgeAlt}
           fill
-          priority
           sizes="96px"
           className="object-contain select-none pointer-events-none"
           draggable={false}

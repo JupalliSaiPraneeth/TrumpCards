@@ -191,7 +191,7 @@ export const ShuffleDeck = forwardRef<ShuffleDeckHandle, ShuffleDeckProps>(
                   zIndex: idx,
                   transform: `translate3d(0, ${-idx * 0.3}px, 0)`,
                 }}
-                className={`absolute inset-0 bg-[#fdf7e7] border border-[#d8b970] p-[3px] rounded-none will-change-transform ${isTop
+                className={`absolute inset-0 bg-[#fdf7e7] border border-[#d8b970] p-[3px] rounded-none ${isTop
                   ? "shadow-[0_6px_18px_rgba(0,0,0,0.22)]"
                   : idx === 0
                     ? "shadow-[0_2px_4px_rgba(0,0,0,0.12)]"

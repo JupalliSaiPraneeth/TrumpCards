@@ -17,7 +17,7 @@ export function CardBackDesign({ compact = false }: CardBackDesignProps) {
         alt="Doraemon card back"
         fill
         sizes={compact ? "120px" : "300px"}
-        priority={!compact}
+        loading={compact ? "lazy" : "eager"}
         className="object-cover object-center select-none pointer-events-none"
         draggable={false}
       />

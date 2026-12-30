@@ -45,10 +45,10 @@ export function ResultAnnouncement({
         initial={{ y: 8, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.22 }}
-        className={`relative w-full border rounded-none px-3 py-3 backdrop-blur-[4px] flex flex-col items-center text-center gap-2 ${
+        className={`relative w-full border rounded-none px-3 py-3 flex flex-col items-center text-center gap-2 ${
           isDark
-            ? "bg-[#070b14]/82 border-[#d4af5e]/65 shadow-[0_10px_28px_rgba(0,0,0,0.48)]"
-            : "bg-white/78 border-[#9c7426]/60 shadow-[0_8px_22px_rgba(15,23,42,0.14)]"
+            ? "bg-[#070b14]/88 border-[#d4af5e]/65 shadow-[0_10px_28px_rgba(0,0,0,0.48)]"
+            : "bg-white/88 border-[#9c7426]/60 shadow-[0_8px_22px_rgba(15,23,42,0.14)]"
         }`}
       >
         <span
@@ -209,10 +209,10 @@ export function ResultAnnouncement({
           </button>
         ) : (
           <span
-            className={`px-5 py-1.5 border text-[10px] font-bold uppercase tracking-[0.16em] rounded-none whitespace-nowrap backdrop-blur-[3px] ${
+            className={`px-5 py-1.5 border text-[10px] font-bold uppercase tracking-[0.16em] rounded-none whitespace-nowrap ${
               isDark
-                ? "bg-[#070b14]/78 border-[#d4af5e]/55 text-[#f0cf7b]"
-                : "bg-white/75 border-[#9c7426]/50 text-[#8a6113]"
+                ? "bg-[#070b14]/88 border-[#d4af5e]/55 text-[#f0cf7b]"
+                : "bg-white/88 border-[#9c7426]/50 text-[#8a6113]"
             }`}
           >
             Waiting...
@@ -227,14 +227,14 @@ export function ResultAnnouncement({
       initial={{ y: 8, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.22 }}
-      className={`relative w-fit max-w-full mx-auto border rounded-none backdrop-blur-[4px] ${
+      className={`relative w-fit max-w-full mx-auto border rounded-none ${
         compact
           ? "px-2.5 py-1.5"
           : "px-3.5 py-2 sm:px-5 sm:py-2.5 lg:px-6 lg:py-3"
       } ${
         isDark
-          ? "bg-[#070b14]/78 border-[#d4af5e]/60 shadow-[0_6px_24px_rgba(0,0,0,0.45)]"
-          : "bg-white/72 border-[#9c7426]/55 shadow-[0_6px_20px_rgba(15,23,42,0.12)]"
+          ? "bg-[#070b14]/88 border-[#d4af5e]/60 shadow-[0_6px_24px_rgba(0,0,0,0.45)]"
+          : "bg-white/86 border-[#9c7426]/55 shadow-[0_6px_20px_rgba(15,23,42,0.12)]"
       }`}
     >
       {/* Subtle luxury corner ticks */}

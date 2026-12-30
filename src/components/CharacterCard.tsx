@@ -164,7 +164,7 @@ export const CharacterCard = memo(function CharacterCard({
         transition={{
           rotateY: { type: "spring", stiffness: 220, damping: 24, mass: 0.9 },
         }}
-        className="relative w-full preserve-3d will-change-transform"
+        className="relative w-full preserve-3d"
       >
         {/* FRONT FACE — keep 3D backface plane free of overflow-hidden / opacity / filter so WebKit & Chrome never bleed through */}
         <div
@@ -244,7 +244,7 @@ export const CharacterCard = memo(function CharacterCard({
                           ? "rgba(9,17,32,0.84)"
                           : "rgba(255,255,255,0.90)",
                     }}
-                    className={`absolute inset-x-0 bottom-0 z-10 border-t flex items-center justify-between gap-1 backdrop-blur-[4px] ${
+                    className={`absolute inset-x-0 bottom-0 z-10 border-t flex items-center justify-between gap-1 ${
                       isXSmall ? "px-1.5 py-[2px]" : "px-2 sm:px-3 py-1 sm:py-1.5"
                     }`}
                   >
@@ -294,7 +294,7 @@ export const CharacterCard = memo(function CharacterCard({
                     ? "var(--font-cinzel), Georgia, serif"
                     : undefined,
                 }}
-                className={`font-extrabold truncate leading-tight will-change-transform ${
+                className={`font-extrabold truncate leading-tight ${
                   compactMode
                     ? isXSmall
                       ? "text-[11px] sm:text-sm lg:text-[15px] tracking-[0.03em]"

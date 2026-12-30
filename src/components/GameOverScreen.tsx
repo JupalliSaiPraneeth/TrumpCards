@@ -405,10 +405,10 @@ export function GameOverScreen({
 
         {/* Clean frosted standings list */}
         <div
-          className={`go-stagger w-full backdrop-blur-md border divide-y mb-3.5 sm:mb-5 text-left ${
+          className={`go-stagger w-full border divide-y mb-3.5 sm:mb-5 text-left ${
             isDark
-              ? "bg-[#0d1526]/78 border-white/12 divide-white/8"
-              : "bg-white/90 border-[#cbd5e1] divide-[#e2e8f0] shadow-[0_12px_32px_rgba(15,23,42,0.1)]"
+              ? "bg-[#0d1526]/88 border-white/12 divide-white/8"
+              : "bg-white/94 border-[#cbd5e1] divide-[#e2e8f0] shadow-[0_12px_32px_rgba(15,23,42,0.1)]"
           }`}
         >
           {standings.map((p, idx) => {
@@ -605,7 +605,6 @@ export function GameOverScreen({
                 src="/win-clean.png"
                 alt="Winner"
                 fill
-                priority
                 sizes="(max-width: 640px) 280px, 460px"
                 className="object-contain"
                 draggable={false}
