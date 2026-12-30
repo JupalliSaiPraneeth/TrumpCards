@@ -27,6 +27,7 @@ const ATTR_ICONS: Record<AttributeKey, React.ComponentType<{ className?: string 
 interface CategorySelectorProps {
   card: CharacterCard;
   disabled?: boolean;
+  statusBadge?: string;
   layout?: "panel" | "bar" | "duel";
   compact?: boolean;
   onSelect: (key: AttributeKey) => void;
@@ -42,11 +43,13 @@ interface CategorySelectorProps {
 export function CategorySelector({
   card,
   disabled = false,
+  statusBadge,
   layout = "panel",
   compact = false,
   onSelect,
 }: CategorySelectorProps) {
   const isDark = useSiteTheme() === "mono";
+  const badgeText = statusBadge ?? (disabled ? "Locked" : "Your Turn");
 
   if (layout === "duel") {
     return (
@@ -85,27 +88,37 @@ export function CategorySelector({
 
         {/* Compact Header */}
         <div
-          className={`shrink-0 flex items-center justify-between gap-1 pb-1 mb-1 border-b ${
-            isDark ? "border-[#d4af5e]/25" : "border-[#9c7426]/25"
-          }`}
+          className={`shrink-0 flex items-center gap-1 pb-1 mb-1 border-b ${
+            disabled ? "justify-center" : "justify-between"
+          } ${isDark ? "border-[#d4af5e]/25" : "border-[#9c7426]/25"}`}
         >
-          <h3
-            style={{ fontFamily: "var(--font-orbitron), system-ui, sans-serif" }}
-            className={`text-[8px] font-bold uppercase tracking-[0.06em] truncate ${
-              isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
-            }`}
-          >
-            Category
-          </h3>
+          {!disabled && (
+            <h3
+              style={{ fontFamily: "var(--font-orbitron), system-ui, sans-serif" }}
+              className={`text-[8px] font-bold uppercase tracking-[0.06em] truncate ${
+                isDark ? "text-[#f7eccb]" : "text-[#0f172a]"
+              }`}
+            >
+              Category
+            </h3>
+          )}
           <span
             style={
-              isDark
-                ? { backgroundColor: "#f0cf7b", color: "#091326" }
-                : { backgroundColor: "#0f172a", color: "#fef9e7" }
+              disabled
+                ? undefined
+                : isDark
+                  ? { backgroundColor: "#f0cf7b", color: "#091326" }
+                  : { backgroundColor: "#0f172a", color: "#fef9e7" }
             }
-            className="shrink-0 px-1.5 py-[1px] rounded-full text-[7px] font-extrabold uppercase tracking-[0.06em] leading-tight"
+            className={`shrink-0 px-1.5 py-[1px] rounded-full text-[7px] font-extrabold uppercase tracking-[0.06em] leading-tight truncate max-w-[120px] ${
+              disabled
+                ? isDark
+                  ? "bg-white/10 text-[#cbd5e1] border border-[#d4af5e]/35"
+                  : "bg-[#f1f5f9] text-[#475569] border border-[#9c7426]/35"
+                : ""
+            }`}
           >
-            Your Turn
+            {badgeText}
           </span>
         </div>
 
@@ -121,11 +134,17 @@ export function CategorySelector({
                 type="button"
                 disabled={disabled}
                 whileTap={disabled ? {} : { scale: 0.97 }}
-                onClick={() => onSelect(attr.key)}
-                className={`flex-1 min-h-0 w-full flex items-center justify-between gap-1 px-2 border rounded-none text-left transition-colors cursor-pointer disabled:opacity-50 ${
+                onClick={disabled ? undefined : () => onSelect(attr.key)}
+                className={`flex-1 min-h-0 w-full flex items-center justify-between gap-1 px-2 border rounded-none text-left transition-colors ${
+                  disabled ? "cursor-not-allowed opacity-75" : "cursor-pointer"
+                } ${
                   isDark
-                    ? "border-[#d4af5e]/30 hover:border-[#f0cf7b] bg-black/38 active:bg-[#d4af5e]/22"
-                    : "border-[#9c7426]/35 hover:border-[#0f172a] bg-white/60 active:bg-white/95"
+                    ? disabled
+                      ? "border-[#d4af5e]/22 bg-black/28"
+                      : "border-[#d4af5e]/30 hover:border-[#f0cf7b] bg-black/38 active:bg-[#d4af5e]/22"
+                    : disabled
+                      ? "border-[#9c7426]/24 bg-white/45"
+                      : "border-[#9c7426]/35 hover:border-[#0f172a] bg-white/60 active:bg-white/95"
                 }`}
               >
                 <span className="flex items-center gap-1.5 min-w-0">
@@ -169,33 +188,43 @@ export function CategorySelector({
         }`}
       >
         <div
-          className={`flex items-center justify-between gap-2 ${
-            compact ? "mb-0.5" : "mb-1 sm:mb-1.5 lg:mb-2.5"
-          }`}
+          className={`flex items-center gap-2 ${
+            disabled ? "justify-end" : "justify-between"
+          } ${compact ? "mb-0.5" : "mb-1 sm:mb-1.5 lg:mb-2.5"}`}
         >
-          <h3
-            style={{ fontFamily: "var(--font-orbitron), system-ui, sans-serif" }}
-            className={`font-bold uppercase tracking-[0.08em] ${
-              compact
-                ? "text-[8px] leading-tight"
-                : "text-[9px] sm:text-[11px] lg:text-[13px]"
-            } ${isDark ? "text-[#f7eccb]" : "text-[#0f172a]"}`}
-          >
-            Select Category
-          </h3>
+          {!disabled && (
+            <h3
+              style={{ fontFamily: "var(--font-orbitron), system-ui, sans-serif" }}
+              className={`font-bold uppercase tracking-[0.08em] ${
+                compact
+                  ? "text-[8px] leading-tight"
+                  : "text-[9px] sm:text-[11px] lg:text-[13px]"
+              } ${isDark ? "text-[#f7eccb]" : "text-[#0f172a]"}`}
+            >
+              Select Category
+            </h3>
+          )}
           <span
             style={
-              isDark
-                ? { backgroundColor: "#f0cf7b", color: "#091326" }
-                : { backgroundColor: "#0f172a", color: "#fef9e7" }
+              disabled
+                ? undefined
+                : isDark
+                  ? { backgroundColor: "#f0cf7b", color: "#091326" }
+                  : { backgroundColor: "#0f172a", color: "#fef9e7" }
             }
-            className={`shrink-0 rounded-full font-extrabold uppercase tracking-[0.08em] ${
+            className={`shrink-0 rounded-full font-extrabold uppercase tracking-[0.08em] truncate max-w-[200px] ${
               compact
                 ? "px-1.5 py-[1px] text-[7px] leading-tight"
                 : "px-2 py-0.5 lg:px-3 lg:py-1 text-[8px] sm:text-[9px] lg:text-[10px]"
+            } ${
+              disabled
+                ? isDark
+                  ? "bg-white/10 text-[#cbd5e1] border border-[#d4af5e]/35"
+                  : "bg-[#f1f5f9] text-[#475569] border border-[#9c7426]/35"
+                : ""
             }`}
           >
-            Your Turn
+            {badgeText}
           </span>
         </div>
 
@@ -214,15 +243,21 @@ export function CategorySelector({
                 disabled={disabled}
                 whileHover={disabled ? {} : { y: -1, scale: 1.02 }}
                 whileTap={disabled ? {} : { scale: 0.97 }}
-                onClick={() => onSelect(attr.key)}
-                className={`group flex flex-col items-center justify-center border rounded-none text-center transition-colors cursor-pointer disabled:opacity-50 min-w-0 ${
+                onClick={disabled ? undefined : () => onSelect(attr.key)}
+                className={`group flex flex-col items-center justify-center border rounded-none text-center transition-colors min-w-0 ${
+                  disabled ? "cursor-not-allowed opacity-75" : "cursor-pointer"
+                } ${
                   compact
                     ? "gap-0 px-0.5 py-1"
                     : "gap-0.5 lg:gap-1 px-1 sm:px-1.5 lg:px-2.5 py-1 sm:py-1.5 lg:py-3"
                 } ${
                   isDark
-                    ? "border-[#d4af5e]/35 hover:border-[#f0cf7b] bg-black/40 hover:bg-[#d4af5e]/20"
-                    : "border-[#9c7426]/40 hover:border-[#0f172a] bg-white/50 hover:bg-white/80"
+                    ? disabled
+                      ? "border-[#d4af5e]/22 bg-black/28"
+                      : "border-[#d4af5e]/35 hover:border-[#f0cf7b] bg-black/40 hover:bg-[#d4af5e]/20"
+                    : disabled
+                      ? "border-[#9c7426]/24 bg-white/38"
+                      : "border-[#9c7426]/40 hover:border-[#0f172a] bg-white/50 hover:bg-white/80"
                 }`}
               >
                 <span
